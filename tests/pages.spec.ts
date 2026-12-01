@@ -12,6 +12,37 @@ test('product detail page loads with name and price', async ({ page }) => {
   await expect(page).toHaveURL(/product\.html\?id=/);
   await expect(page.locator('.detail-title')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.detail-price')).toHaveText(/^Rs [\d,]+$/);
+
+  // Redesign: the detail page also shows the struck-through original
+  // price (sale / 0.75, rounded) and the 25% OFF badge — and the sale
+  // price itself is unchanged.
+  const sale = Number(
+    ((await page.locator('.detail-price').textContent()) || '').replace(
+      /[^\d]/g,
+      '',
+    ),
+  );
+  const original = Number(
+    (
+      (await page.locator('.product-original-price').first().textContent()) ||
+      ''
+    ).replace(/[^\d]/g, ''),
+  );
+  expect(original).toBe(Math.round(sale / 0.75));
+  expect(original).toBeGreaterThan(sale);
+  await expect(page.locator('.discount-badge').first()).toHaveText('25% OFF');
+
+  // Reviews section renders (heading + "No reviews yet" when the product
+  // has no approved reviews yet — never a fake rating).
+  await expect(page.locator('#reviews-section')).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator('#reviews-section')).toContainText(
+    'Customer Reviews',
+  );
+
+  // The supplier name must never appear on a customer-facing page.
+  await expect(page.locator('body')).not.toContainText('Markaz');
 });
 
 test('auth page loads with the login form', async ({ page }) => {

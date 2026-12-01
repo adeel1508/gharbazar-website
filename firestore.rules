@@ -68,5 +68,20 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // Reviews: anyone may read APPROVED reviews (the public query filters
+    // approved == true); the admin may read all, and only the admin may
+    // create/update/delete (admin panel seeds and manages reviews).
+    match /reviews/{reviewId} {
+      allow read: if resource.data.approved == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Support requests: anyone may create one (contact form, including
+    // guests with no login); only the admin may read/update/delete them.
+    match /support_requests/{requestId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
   }
 }

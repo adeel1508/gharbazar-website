@@ -392,6 +392,16 @@ export function formatPkr(amount) {
   return "Rs " + Number(amount).toLocaleString('en-US');
 }
 
+// 25% OFF is a DISPLAY-ONLY discount: the original price is computed from
+// the sale price at render time (sale / 0.75, rounded to the nearest whole
+// rupee) and is never stored anywhere. Cart, checkout and order totals still
+// use pricePkr, and sorting still uses the sale price.
+export const DISCOUNT_PERCENT = 25;
+
+export function originalPricePkr(salePricePkr) {
+  return Math.round(Number(salePricePkr) / 0.75);
+}
+
 // Cloudinary-hosted photos are stored at full size (1080px), but cards show
 // them at ~300px and the detail gallery at ~600px. Serve resized, auto-format
 // versions instead: roughly half the bytes at the same visible quality, so

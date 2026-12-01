@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us / Support - GharBazar</title>
+  <meta name="description" content="Contact GharBazar support: chat with our AI assistant or send a support request. Free delivery all over Pakistan, Cash on Delivery.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Live chat box */
+    #chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--surface-low);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+    .chat-message {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .chat-message-user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-message-assistant {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--outline-variant);
+      border-bottom-left-radius: 4px;
+    }
+    .chat-typing { opacity: 0.7; font-style: italic; }
+    #chat-form { display: flex; gap: 8px; }
+    #chat-form .form-input { flex: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="brand-logo">
+        <div class="brand-icon">GB</div>
+        <div>
+          <div class="brand-title">GharBazar</div>
+          <div class="brand-subtitle">Pakistan Boutique</div>
+        </div>
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="btn-secondary" style="font-size: 0.9rem;">← Continue Shopping</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <div style="max-width: 800px; margin: 0 auto; padding: 20px;">
+      <h1 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 4px;">Contact Us / Support</h1>
+      <p style="color: var(--on-surface-variant); margin-bottom: 24px;">Ask our assistant anything about products, prices, delivery and returns — or send us a support request.</p>
+
+      <!-- AI Live Chat -->
+      <div class="card" id="chat-box" style="margin-bottom: 20px;">
+        <div class="card-title">Live Chat</div>
+        <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin-bottom: 12px;">
+          Chat with our AI assistant about products, prices, delivery, returns and your orders.
+        </p>
+        <div id="chat-messages" aria-live="polite"></div>
+        <form id="chat-form">
+          <input type="text" id="chat-input" class="form-input" placeholder="Type your message…" autocomplete="off">
+          <button type="submit" id="chat-send-btn" class="btn-primary" style="padding: 10px 20px;">Send</button>
+        </form>
+        <p id="chat-status" style="font-size: 0.85rem; color: var(--on-surface-variant); margin: 8px 0 0;"></p>
+      </div>
+
+      <!-- Support Form -->
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-title">Support Request Form</div>
+        <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin-bottom: 16px;">
+          If your issue needs a person to look into it, send us the details below and our team will contact you.
+        </p>
+        <form id="support-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="support-name">Your Name *</label>
+            <input type="text" id="support-name" class="form-input" placeholder="e.g. Muhammad Ali" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="support-contact">Phone / Email *</label>
+            <input type="text" id="support-contact" class="form-input" placeholder="e.g. 03001234567 or you@example.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="support-order">Order Number (if you have one)</label>
+            <input type="text" id="support-order" class="form-input" placeholder="e.g. GB-123456">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="support-issue">Issue Details *</label>
+            <textarea id="support-issue" class="form-textarea" rows="4" placeholder="Please describe your issue in detail…" required></textarea>
+          </div>
+          <p id="support-status" style="display: none; font-size: 0.95rem; font-weight: 600; margin-bottom: 12px;"></p>
+          <button type="submit" class="btn-primary" style="padding: 12px 24px;">Submit Request</button>
+        </form>
+      </div>
+
+      <!-- Delivery Info -->
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-title">Delivery Information</div>
+        <p style="font-size: 0.95rem; margin-bottom: 8px;">
+          <strong>Delivery is FREE all over Pakistan.</strong>
+        </p>
+        <ul style="font-size: 0.95rem; padding-left: 20px; margin: 0; line-height: 1.9;">
+          <li><strong>Major cities:</strong> delivery within 2 working days.</li>
+          <li><strong>Villages &amp; small cities:</strong> delivery within 4 working days.</li>
+        </ul>
+        <p style="font-size: 0.95rem; margin: 12px 0 0;">
+          Payment is <strong>Cash on Delivery (COD)</strong> — pay when your order arrives.
+          See our <a href="returns.html">Return Policy</a> for 7-day easy returns.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2026 GharBazar E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/chat.js"></script>
+  <script type="module" src="js/support.js"></script>
+</body>
+</html>

@@ -18,6 +18,9 @@
   <!-- Header -->
   <header>
     <div class="nav-container">
+      <button class="hamburger-btn" id="hamburger-btn" aria-label="Open menu" aria-controls="nav-drawer" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
       <a href="index.html" class="brand-logo">
         <div class="brand-icon">GB</div>
         <div>
@@ -25,6 +28,10 @@
           <div class="brand-subtitle">Pakistan Boutique</div>
         </div>
       </a>
+      <div class="header-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" class="search-input" placeholder="Search blankets, suits, fabrics...">
+      </div>
       <div class="nav-actions">
         <button class="cart-btn" id="open-cart-btn">
           <span>🛒 Cart</span>
@@ -34,6 +41,21 @@
     </div>
   </header>
 
+  <!-- Mobile navigation drawer -->
+  <div class="drawer-overlay" id="drawer-overlay"></div>
+  <nav class="nav-drawer" id="nav-drawer" aria-label="Main navigation">
+    <div class="drawer-head">
+      <span class="drawer-brand">GharBazar</span>
+      <button class="drawer-close" id="drawer-close" aria-label="Close menu">&times;</button>
+    </div>
+    <a href="index.html" class="drawer-link">🏠 Home</a>
+    <a href="#" class="drawer-link" data-drawer-category="ALL">🛍️ All Products</a>
+    <a href="#" class="drawer-link" data-drawer-category="BLANKETS">🛏️ Blankets</a>
+    <a href="#" class="drawer-link" data-drawer-category="MENS_SUITS">👔 Men's Suits</a>
+    <a href="returns.html" class="drawer-link">↩️ Returns &amp; Refunds</a>
+    <a href="contact.html" class="drawer-link">💬 Contact Us</a>
+  </nav>
+
   <!-- Main Content -->
   <main>
     <!-- Sync Status Banner -->
@@ -42,45 +64,120 @@
       <span id="sync-text">Connecting to Cloud Firestore...</span>
     </div>
 
-    <!-- Store Controls (Search, Categories, Sort) -->
-    <div class="store-controls">
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" class="search-input" placeholder="Search blankets or men's suits...">
+    <!-- Hero Slider (built from loaded products) -->
+    <section class="hero-slider" id="hero-slider" aria-label="Featured products" hidden>
+      <div class="hero-slides" id="hero-slides"></div>
+      <button class="hero-arrow hero-prev" id="hero-prev" aria-label="Previous slide">‹</button>
+      <button class="hero-arrow hero-next" id="hero-next" aria-label="Next slide">›</button>
+      <div class="hero-dots" id="hero-dots"></div>
+    </section>
+
+    <!-- Category icon strip -->
+    <nav class="category-strip" id="category-filters" aria-label="Shop by category">
+      <button class="filter-btn active" data-category="ALL">All Products</button>
+      <button class="filter-btn" data-category="BLANKETS">Blankets</button>
+      <button class="filter-btn" data-category="MENS_SUITS">Men's Suits</button>
+    </nav>
+
+    <!-- Shop by Price -->
+    <section class="price-filter-section" aria-label="Shop by price">
+      <h2 class="section-title">Shop by Price</h2>
+      <div class="price-chips" id="price-filters">
+        <button class="price-chip active" data-price-range="ALL">All Prices</button>
+        <button class="price-chip" data-price-range="UNDER_2000">Under Rs 2,000</button>
+        <button class="price-chip" data-price-range="RANGE_2000_3000">Rs 2,000 – 3,000</button>
+        <button class="price-chip" data-price-range="ABOVE_3000">Above Rs 3,000</button>
       </div>
-      <div class="filter-sort-group">
-        <div class="category-filters" id="category-filters">
-          <button class="filter-btn active" data-category="ALL">All Products</button>
-          <button class="filter-btn" data-category="BLANKETS">Blankets</button>
-          <button class="filter-btn" data-category="MENS_SUITS">Men's Suits</button>
-        </div>
-        <select class="sort-select" id="sort-select">
-          <option value="FEATURED">Sort: Featured</option>
-          <option value="PRICE_LOW_HIGH">Price: Low to High</option>
-          <option value="PRICE_HIGH_LOW">Price: High to Low</option>
-        </select>
-      </div>
+    </section>
+
+    <!-- Sort controls -->
+    <div class="controls-row">
+      <span class="results-count" id="results-count"></span>
+      <select class="sort-select" id="sort-select">
+        <option value="FEATURED">Sort: Featured</option>
+        <option value="PRICE_LOW_HIGH">Price: Low to High</option>
+        <option value="PRICE_HIGH_LOW">Price: High to Low</option>
+      </select>
     </div>
 
     <!-- Product Grid -->
-    <div class="product-grid" id="product-grid">
-      <!-- Products will be dynamically rendered here -->
-    </div>
+    <section class="products-section" aria-label="Products">
+      <h2 class="section-title">Latest Products</h2>
+      <div class="product-grid" id="product-grid">
+        <!-- Products will be dynamically rendered here -->
+      </div>
+    </section>
+
+    <!-- Trust badges -->
+    <section class="trust-badges" aria-label="Why shop with us">
+      <div class="trust-badge">
+        <span class="trust-icon">💵</span>
+        <div>
+          <strong>Cash on Delivery</strong>
+          <span>Pay when your order arrives</span>
+        </div>
+      </div>
+      <div class="trust-badge">
+        <span class="trust-icon">🚚</span>
+        <div>
+          <strong>Free Delivery</strong>
+          <span>All over Pakistan</span>
+        </div>
+      </div>
+      <div class="trust-badge">
+        <span class="trust-icon">↩️</span>
+        <div>
+          <strong>7-Day Return</strong>
+          <span>Easy returns within 7 days of delivery</span>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Footer -->
   <footer>
-    <p>&copy; 2026 GharBazar E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
+    <div class="footer-inner">
+      <div class="footer-col">
+        <div class="footer-brand">GharBazar</div>
+        <p>Premium winter blankets and men's unstitched suits, delivered to your doorstep anywhere in Pakistan.</p>
+        <p>Cash on Delivery • Free Delivery • 7-Day Return</p>
+      </div>
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <a href="index.html">All Products</a>
+        <a href="index.html?category=BLANKETS">Blankets</a>
+        <a href="index.html?category=MENS_SUITS">Men's Suits</a>
+      </div>
+      <div class="footer-col">
+        <h4>Customer Care</h4>
+        <a href="returns.html">Returns &amp; Refunds</a>
+        <a href="contact.html">Contact Us</a>
+        <a href="index.html">Track Your Order</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 GharBazar E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
+    </div>
   </footer>
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, getImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
 
     let allProducts = [];
     let currentCategory = 'ALL';
+    let currentPriceRange = 'ALL';
     let searchQuery = '';
     let sortOption = 'FEATURED';
+
+    // Hero slider state
+    let heroIndex = 0;
+    let heroTimer = null;
+    const HERO_SLIDE_COUNT = 5;
+
+    // Category requested via ?category=... (e.g. from the footer or drawer
+    // links on other pages). Applied once products have loaded.
+    const pendingCategory = new URLSearchParams(window.location.search).get('category');
 
     document.addEventListener('DOMContentLoaded', () => {
       updateCartBadge();
@@ -88,6 +185,27 @@
       setupHeaderAuth();
 
       document.getElementById('open-cart-btn').addEventListener('click', toggleCartModal);
+
+      // Mobile drawer
+      const drawer = document.getElementById('nav-drawer');
+      const overlay = document.getElementById('drawer-overlay');
+      const hamburger = document.getElementById('hamburger-btn');
+      const setDrawer = (open) => {
+        drawer.classList.toggle('open', open);
+        overlay.classList.toggle('open', open);
+        hamburger.setAttribute('aria-expanded', String(open));
+        document.body.classList.toggle('drawer-open', open);
+      };
+      hamburger.addEventListener('click', () => setDrawer(!drawer.classList.contains('open')));
+      document.getElementById('drawer-close').addEventListener('click', () => setDrawer(false));
+      overlay.addEventListener('click', () => setDrawer(false));
+      drawer.addEventListener('click', (e) => {
+        const link = e.target.closest('[data-drawer-category]');
+        if (!link) return;
+        e.preventDefault();
+        window.gbSetCategory(link.getAttribute('data-drawer-category'));
+        setDrawer(false);
+      });
 
       // Search listener
       document.getElementById('search-input').addEventListener('input', (e) => {
@@ -101,9 +219,16 @@
       document.getElementById('category-filters').addEventListener('click', (e) => {
         const btn = e.target.closest('.filter-btn');
         if (!btn) return;
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentCategory = btn.getAttribute('data-category');
+        window.gbSetCategory(btn.getAttribute('data-category'));
+      });
+
+      // Shop by Price chips
+      document.getElementById('price-filters').addEventListener('click', (e) => {
+        const chip = e.target.closest('.price-chip');
+        if (!chip) return;
+        document.querySelectorAll('.price-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        currentPriceRange = chip.getAttribute('data-price-range');
         renderProducts();
       });
 
@@ -112,6 +237,17 @@
         sortOption = e.target.value;
         renderProducts();
       });
+
+      // Hero slider arrows
+      document.getElementById('hero-prev').addEventListener('click', () => showHeroSlide(heroIndex - 1));
+      document.getElementById('hero-next').addEventListener('click', () => showHeroSlide(heroIndex + 1));
+      document.getElementById('hero-dots').addEventListener('click', (e) => {
+        const dot = e.target.closest('.hero-dot');
+        if (dot) showHeroSlide(Number(dot.getAttribute('data-index')));
+      });
+      const slider = document.getElementById('hero-slider');
+      slider.addEventListener('mouseenter', stopHeroAutoplay);
+      slider.addEventListener('mouseleave', startHeroAutoplay);
 
       // Subscribe to live Firebase products
       subscribeProducts((products, isLive, message) => {
@@ -127,10 +263,23 @@
           dot.classList.remove('live');
         }
 
+        if (pendingCategory && (pendingCategory === 'ALL' || products.some(p => p.category === pendingCategory))) {
+          currentCategory = pendingCategory;
+        }
+
         renderCategoryFilters();
+        renderHeroSlider();
         renderProducts();
       });
     });
+
+    // Sets the active category (from the strip, the drawer, or a link) and
+    // re-renders the grid. Kept on window so drawer links can call it.
+    window.gbSetCategory = (category) => {
+      currentCategory = category;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-category') === category));
+      renderProducts();
+    };
 
     // Display label for a stored category value ("BLANKETS" -> "Blankets",
     // "MENS_SUITS" -> "Men's Suits"; any custom value passes through as-is).
@@ -140,6 +289,15 @@
       if (v.toUpperCase() === 'BLANKETS') return 'Blankets';
       if (v.toUpperCase() === 'MENS_SUITS') return "Men's Suits";
       return v;
+    }
+
+    // Small icon for the category strip (blankets, suits, everything else).
+    function categoryIcon(value) {
+      const v = (value || '').toUpperCase();
+      if (v === 'BLANKETS') return '🛏️';
+      if (v === 'MENS_SUITS') return '👔';
+      if (v === 'ALL') return '🛍️';
+      return '🏷️';
     }
 
     // Rebuilds the filter chips from the loaded products: All first, then
@@ -164,8 +322,67 @@
         const label = c === 'ALL' ? 'All Products' : categoryLabel(c);
         const count = c === 'ALL' ? total : counts[c];
         const active = currentCategory === c ? ' active' : '';
-        return `<button class="filter-btn${active}" data-category="${c}">${label} (${count})</button>`;
+        return `<button class="filter-btn${active}" data-category="${c}"><span class="cat-icon">${categoryIcon(c)}</span>${label} (${count})</button>`;
       }).join('');
+    }
+
+    // Hero slider: one slide per featured product (first few loaded
+    // products), each linking to its product page. Auto-rotates; arrows and
+    // dots let the shopper move manually.
+    function renderHeroSlider() {
+      const slider = document.getElementById('hero-slider');
+      const slidesWrap = document.getElementById('hero-slides');
+      const dotsWrap = document.getElementById('hero-dots');
+      const featured = allProducts.slice(0, HERO_SLIDE_COUNT);
+      if (featured.length === 0) {
+        slider.hidden = true;
+        stopHeroAutoplay();
+        return;
+      }
+      slider.hidden = false;
+      heroIndex = Math.min(heroIndex, featured.length - 1);
+      slidesWrap.innerHTML = featured.map((p, i) => `
+        <a class="hero-slide${i === heroIndex ? ' active' : ''}" href="product.html?id=${p.id}">
+          <img src="${getImageSrc(p)}" alt="${p.name}" class="hero-img" loading="${i === 0 ? 'eager' : 'lazy'}">
+          <span class="hero-caption">
+            <span class="hero-name">${p.name}</span>
+            <span class="hero-price">${formatPkr(p.pricePkr)} <span class="discount-badge">${DISCOUNT_PERCENT}% OFF</span></span>
+          </span>
+        </a>
+      `).join('');
+      dotsWrap.innerHTML = featured.map((p, i) => `
+        <button class="hero-dot${i === heroIndex ? ' active' : ''}" data-index="${i}" aria-label="Go to slide ${i + 1}"></button>
+      `).join('');
+      startHeroAutoplay();
+    }
+
+    function showHeroSlide(index) {
+      const featured = allProducts.slice(0, HERO_SLIDE_COUNT);
+      if (featured.length === 0) return;
+      heroIndex = ((index % featured.length) + featured.length) % featured.length;
+      document.querySelectorAll('.hero-slide').forEach((s, i) => s.classList.toggle('active', i === heroIndex));
+      document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === heroIndex));
+      startHeroAutoplay();
+    }
+
+    function startHeroAutoplay() {
+      stopHeroAutoplay();
+      if (allProducts.length < 2) return;
+      heroTimer = setInterval(() => showHeroSlide(heroIndex + 1), 5000);
+    }
+
+    function stopHeroAutoplay() {
+      if (heroTimer) {
+        clearInterval(heroTimer);
+        heroTimer = null;
+      }
+    }
+
+    function matchesPriceRange(p) {
+      if (currentPriceRange === 'UNDER_2000') return p.pricePkr < 2000;
+      if (currentPriceRange === 'RANGE_2000_3000') return p.pricePkr >= 2000 && p.pricePkr <= 3000;
+      if (currentPriceRange === 'ABOVE_3000') return p.pricePkr > 3000;
+      return true;
     }
 
     function renderProducts() {
@@ -174,7 +391,7 @@
       let filtered = allProducts.filter(p => {
         const matchesCategory = currentCategory === 'ALL' || p.category === currentCategory || (currentCategory === 'BLANKETS' && p.category.toLowerCase().includes('blanket')) || (currentCategory === 'MENS_SUITS' && (p.category.toLowerCase().includes('suit') || p.category.toLowerCase().includes('men')));
         const matchesSearch = !searchQuery || p.name.toLowerCase().includes(searchQuery) || (p.fabric && p.fabric.toLowerCase().includes(searchQuery));
-        return matchesCategory && matchesSearch;
+        return matchesCategory && matchesSearch && matchesPriceRange(p);
       });
 
       if (sortOption === 'PRICE_LOW_HIGH') {
@@ -182,6 +399,9 @@
       } else if (sortOption === 'PRICE_HIGH_LOW') {
         filtered.sort((a, b) => b.pricePkr - a.pricePkr);
       }
+
+      const countEl = document.getElementById('results-count');
+      if (countEl) countEl.textContent = filtered.length ? `${filtered.length} product${filtered.length === 1 ? '' : 's'}` : '';
 
       if (filtered.length === 0) {
         grid.innerHTML = `
@@ -198,19 +418,22 @@
         <div class="product-card">
           <div class="product-img-wrap">
             <span class="category-tag">${categoryLabel(p.category)}</span>
-            <img src="${getImageSrc(p)}" alt="${p.name}" class="product-img" loading="lazy">
+            <a href="product.html?id=${p.id}"><img src="${getImageSrc(p)}" alt="${p.name}" class="product-img" loading="lazy"></a>
           </div>
           <div class="product-info">
             <h3 class="product-name">
               <a href="product.html?id=${p.id}">${p.name}</a>
             </h3>
             <div class="product-spec-short">${p.shortSpec || p.size || p.fabric}</div>
-            <div class="product-footer">
+            <div class="product-rating" data-product-id="${p.id}"></div>
+            <div class="product-price-row">
               <span class="product-price">${formatPkr(p.pricePkr)}</span>
-              <div style="display: flex; gap: 8px;">
-                <a href="product.html?id=${p.id}" class="btn-secondary">Details</a>
-                <button class="btn-primary" onclick="window.gbAddAndNotify('${p.id}')">Add</button>
-              </div>
+              <span class="product-original-price">${formatPkr(originalPricePkr(p.pricePkr))}</span>
+              <span class="discount-badge">${DISCOUNT_PERCENT}% OFF</span>
+            </div>
+            <div class="product-footer">
+              <a href="product.html?id=${p.id}" class="btn-secondary">Details</a>
+              <button class="btn-primary" onclick="window.gbAddAndNotify('${p.id}')">Add</button>
             </div>
           </div>
         </div>
@@ -225,5 +448,8 @@
       }
     };
   </script>
+  <script src="js/config.js"></script>
+  <script src="js/site.js"></script>
+  <script type="module" src="js/reviews.js"></script>
 </body>
 </html>

@@ -18,6 +18,9 @@
   <!-- Header -->
   <header>
     <div class="nav-container">
+      <button class="hamburger-btn" id="hamburger-btn" aria-label="Open menu" aria-controls="nav-drawer" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
       <a href="index.html" class="brand-logo">
         <div class="brand-icon">GB</div>
         <div>
@@ -34,6 +37,21 @@
     </div>
   </header>
 
+  <!-- Mobile navigation drawer -->
+  <div class="drawer-overlay" id="drawer-overlay"></div>
+  <nav class="nav-drawer" id="nav-drawer" aria-label="Main navigation">
+    <div class="drawer-head">
+      <span class="drawer-brand">GharBazar</span>
+      <button class="drawer-close" id="drawer-close" aria-label="Close menu">&times;</button>
+    </div>
+    <a href="index.html" class="drawer-link">🏠 Home</a>
+    <a href="index.html?category=ALL" class="drawer-link">🛍️ All Products</a>
+    <a href="index.html?category=BLANKETS" class="drawer-link">🛏️ Blankets</a>
+    <a href="index.html?category=MENS_SUITS" class="drawer-link">👔 Men's Suits</a>
+    <a href="returns.html" class="drawer-link">↩️ Returns &amp; Refunds</a>
+    <a href="contact.html" class="drawer-link">💬 Contact Us</a>
+  </nav>
+
   <!-- Main Content -->
   <main>
     <div style="margin-bottom: 20px;">
@@ -47,12 +65,33 @@
 
   <!-- Footer -->
   <footer>
-    <p>&copy; 2026 GharBazar E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
+    <div class="footer-inner">
+      <div class="footer-col">
+        <div class="footer-brand">GharBazar</div>
+        <p>Premium winter blankets and men's unstitched suits, delivered to your doorstep anywhere in Pakistan.</p>
+        <p>Cash on Delivery • Free Delivery • 7-Day Return</p>
+      </div>
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <a href="index.html">All Products</a>
+        <a href="index.html?category=BLANKETS">Blankets</a>
+        <a href="index.html?category=MENS_SUITS">Men's Suits</a>
+      </div>
+      <div class="footer-col">
+        <h4>Customer Care</h4>
+        <a href="returns.html">Returns &amp; Refunds</a>
+        <a href="contact.html">Contact Us</a>
+        <a href="index.html">Track Your Order</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 GharBazar E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
+    </div>
   </footer>
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
 
     let currentProduct = null;
     let selectedQuantity = 1;
@@ -64,6 +103,20 @@
       setupCartDrawer();
       setupHeaderAuth();
       document.getElementById('open-cart-btn').addEventListener('click', toggleCartModal);
+
+      // Mobile drawer
+      const drawer = document.getElementById('nav-drawer');
+      const overlay = document.getElementById('drawer-overlay');
+      const hamburger = document.getElementById('hamburger-btn');
+      const setDrawer = (open) => {
+        drawer.classList.toggle('open', open);
+        overlay.classList.toggle('open', open);
+        hamburger.setAttribute('aria-expanded', String(open));
+        document.body.classList.toggle('drawer-open', open);
+      };
+      hamburger.addEventListener('click', () => setDrawer(!drawer.classList.contains('open')));
+      document.getElementById('drawer-close').addEventListener('click', () => setDrawer(false));
+      overlay.addEventListener('click', () => setDrawer(false));
 
       const urlParams = new URLSearchParams(window.location.search);
       const productId = urlParams.get('id');
@@ -140,7 +193,11 @@
             ${categoryLabel(p.category)}
           </span>
           <h1 class="detail-title">${p.name}</h1>
-          <div class="detail-price">${formatPkr(p.pricePkr)}</div>
+          <div class="detail-price-row">
+            <div class="detail-price">${formatPkr(p.pricePkr)}</div>
+            <span class="product-original-price detail-original-price">${formatPkr(originalPricePkr(p.pricePkr))}</span>
+            <span class="discount-badge">${DISCOUNT_PERCENT}% OFF</span>
+          </div>
           <p class="detail-desc">${p.description || "Premium quality winter essential crafted with superior warmth and refined Pakistani craftsmanship."}</p>
           
           <h4 style="font-size: 1rem; font-weight: 700; margin-top: 8px;">Specifications</h4>
@@ -158,6 +215,8 @@
               </tr>
             </tbody>
           </table>
+
+          <section id="reviews-section"></section>
 
           <div class="detail-actions">
             <div class="qty-control">
@@ -225,5 +284,8 @@
       }
     };
   </script>
+  <script src="js/config.js"></script>
+  <script src="js/site.js"></script>
+  <script type="module" src="js/reviews.js"></script>
 </body>
 </html>
