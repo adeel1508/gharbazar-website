@@ -1190,6 +1190,31 @@ footer {
   display: block;
 }
 
+/* Floating "Need help? Chat with us" button (injected by js/site.js).
+   Desktop: wide text pill, bottom-right. Values copied exactly from the
+   old inline styles, so the desktop look is unchanged.
+   NOTE: this base rule MUST stay BEFORE the max-width:640px block below.
+   Same selector specificity as the mobile override, so the mobile rules
+   only win when they come later in the file — when this rule was after
+   the media query, its font-size/padding overruled the mobile circle
+   (Dec 2026: button stayed 14.4px text spilling out of the 56px circle
+   and the E2E chat-button test failed). */
+.gb-chat-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 999;
+  background: var(--primary, #7a4a2b);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 12px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-family: inherit;
+}
+
 /* Mobile: stack — photo on top (~220px), text panel below. */
 @media (max-width: 640px) {
   .hero-slides {
@@ -1292,25 +1317,6 @@ footer {
   background: white;
   width: 22px;
   border-radius: 6px;
-}
-
-/* Floating "Need help? Chat with us" button (injected by js/site.js).
-   Desktop: wide text pill, bottom-right. Values copied exactly from the
-   old inline styles, so the desktop look is unchanged. */
-.gb-chat-fab {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 999;
-  background: var(--primary, #7a4a2b);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.9rem;
-  padding: 12px 18px;
-  border-radius: 999px;
-  text-decoration: none;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  font-family: inherit;
 }
 
 /* Category icon strip (horizontal, scrollable on small screens) */
