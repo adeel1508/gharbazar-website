@@ -73,6 +73,7 @@
         <button id="tab-products-btn" class="btn-primary" style="padding: 10px 20px;">Manage Products</button>
         <button id="tab-orders-btn" class="btn-secondary" style="padding: 10px 20px;">Manage Orders</button>
         <button id="tab-reviews-btn" class="btn-secondary" style="padding: 10px 20px;">Reviews</button>
+        <button id="tab-support-btn" class="btn-secondary" style="padding: 10px 20px;">Support Requests</button>
         <button id="seed-btn" class="btn-secondary" style="margin-left: auto; background: var(--success-container); color: var(--success); border-color: var(--success);">Seed Default 8 Products</button>
       </div>
 
@@ -251,6 +252,21 @@
         </div>
       </div>
 
+      <!-- Support Requests Section -->
+      <div id="section-support" style="display: none;">
+        <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 16px;">Support Requests (<span id="admin-support-count">0</span>)</h2>
+
+        <!-- In-page status line for support actions -->
+        <p id="admin-support-status" style="display: none; margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 600;"></p>
+
+        <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin-bottom: 16px;">Requests from the Contact Us support form. Newest first. Email delivery to you starts once the Cloudflare Worker is deployed; until then every request is saved here.</p>
+
+        <!-- Support Requests List -->
+        <div id="admin-support-list" style="display: flex; flex-direction: column; gap: 16px;">
+          <!-- Support requests injected here -->
+        </div>
+      </div>
+
     </div>
 
   </main>
@@ -263,6 +279,7 @@
   <script type="module">
     import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls } from './js/app.js';
     import { adminGetReviews, adminAddReview, adminDeleteReview } from './js/reviews.js';
+    import { adminGetSupportRequests, adminUpdateSupportRequestStatus, adminDeleteSupportRequest } from './js/admin-support.js';
 
     const ADMIN_EMAIL = 'adeel.arif0786@gmail.com';
 
@@ -274,6 +291,7 @@
     let allAdminProducts = [];
     let allAdminOrders = [];
     let allAdminReviews = [];
+    let allAdminSupport = [];
     let adminOrdersQuery = '';
 
     onAuth(async (user) => {
@@ -343,16 +361,19 @@
     const tabProductsBtn = document.getElementById('tab-products-btn');
     const tabOrdersBtn = document.getElementById('tab-orders-btn');
     const tabReviewsBtn = document.getElementById('tab-reviews-btn');
+    const tabSupportBtn = document.getElementById('tab-support-btn');
     const sectionProducts = document.getElementById('section-products');
     const sectionOrders = document.getElementById('section-orders');
     const sectionReviews = document.getElementById('section-reviews');
+    const sectionSupport = document.getElementById('section-support');
 
     function setActiveTab(activeBtn, activeSection) {
-      [tabProductsBtn, tabOrdersBtn, tabReviewsBtn].forEach(b => b.className = 'btn-secondary');
+      [tabProductsBtn, tabOrdersBtn, tabReviewsBtn, tabSupportBtn].forEach(b => b.className = 'btn-secondary');
       activeBtn.className = 'btn-primary';
       sectionProducts.style.display = 'none';
       sectionOrders.style.display = 'none';
       sectionReviews.style.display = 'none';
+      sectionSupport.style.display = 'none';
       activeSection.style.display = 'block';
     }
 
@@ -368,6 +389,11 @@
     tabReviewsBtn.addEventListener('click', () => {
       setActiveTab(tabReviewsBtn, sectionReviews);
       loadReviewsTable();
+    });
+
+    tabSupportBtn.addEventListener('click', () => {
+      setActiveTab(tabSupportBtn, sectionSupport);
+      loadSupportTable();
     });
 
     // Customer search: live client-side filter over the loaded orders.
@@ -503,6 +529,88 @@
         loadReviewsTable();
       } catch (err) {
         showReviewStatus('Failed to delete review: ' + err.message, true);
+      }
+    };
+
+    // Support Requests (Contact Us form) — admin only. Customer-submitted
+    // text is escaped before rendering (it comes from strangers).
+    function escapeHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showSupportStatus(message, isError) {
+      const el = document.getElementById('admin-support-status');
+      el.style.display = 'block';
+      el.style.background = isError ? '#FCE8E6' : '#E6F4EA';
+      el.style.color = isError ? 'var(--error)' : 'var(--success)';
+      el.textContent = message;
+    }
+
+    async function loadSupportTable() {
+      try {
+        allAdminSupport = await adminGetSupportRequests();
+      } catch (err) {
+        showSupportStatus('Failed to load support requests: ' + err.message, true);
+        return;
+      }
+      renderSupportList();
+    }
+
+    function renderSupportList() {
+      const container = document.getElementById('admin-support-list');
+      document.getElementById('admin-support-count').textContent = allAdminSupport.length;
+
+      if (allAdminSupport.length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--on-surface-variant);">No support requests yet. New requests from the Contact Us form will appear here.</div>`;
+        return;
+      }
+
+      container.innerHTML = allAdminSupport.map(r => {
+        const dateStr = r.createdAt?.seconds ? new Date(r.createdAt.seconds * 1000).toLocaleString() : 'Recent';
+        const isNew = r.status !== 'resolved';
+        return `
+          <div class="card" style="padding: 16px 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div>
+                <strong>${escapeHtml(r.name || 'Customer')}</strong>
+                <span style="font-size: 0.85rem; color: var(--on-surface-variant); margin-left: 8px;">${dateStr}</span>
+                <span style="font-size: 0.8rem; background: ${isNew ? '#FCE8E6' : '#E6F4EA'}; color: ${isNew ? 'var(--error)' : 'var(--success)'}; padding: 2px 8px; border-radius: 4px; margin-left: 8px;">${isNew ? 'New' : 'Resolved'}</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                ${isNew ? `<button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;" onclick="window.resolveSupportRequest('${r.id}')">Mark resolved</button>` : ''}
+                <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteSupportRequest('${r.id}')">Delete</button>
+              </div>
+            </div>
+            <div style="font-size: 0.9rem; margin-top: 8px;">Contact: <strong>${escapeHtml(r.contact || '-')}</strong>${r.orderNumber ? ` &nbsp;•&nbsp; Order: <strong>${escapeHtml(r.orderNumber)}</strong>` : ''}</div>
+            <div style="font-size: 0.95rem; margin-top: 6px;">${escapeHtml(r.issue || '')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.resolveSupportRequest = async (id) => {
+      try {
+        await adminUpdateSupportRequestStatus(id, 'resolved');
+        showSupportStatus('Marked as resolved.', false);
+        loadSupportTable();
+      } catch (err) {
+        showSupportStatus('Failed to update request: ' + err.message, true);
+      }
+    };
+
+    window.deleteSupportRequest = async (id) => {
+      if (!confirm('Delete this support request?')) return;
+      try {
+        await adminDeleteSupportRequest(id);
+        showSupportStatus('Request deleted.', false);
+        loadSupportTable();
+      } catch (err) {
+        showSupportStatus('Failed to delete request: ' + err.message, true);
       }
     };
 
