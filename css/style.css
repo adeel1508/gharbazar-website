@@ -1,7 +1,7 @@
 /* GharBazar E-Commerce Website Stylesheet */
 
-/* ASSET VERSION ?v=2 (Dec 2026): every page links this file and js/app.js
-   with ?v=2. Bump the number in ALL pages whenever style.css or app.js
+/* ASSET VERSION ?v=3 (Dec 2026): every page links this file and js/app.js
+   with ?v=3. Bump the number in ALL pages whenever style.css or app.js
    changes, so a phone never renders a mix of old HTML + new CSS (or the
    reverse) from cache — that mix hid the mobile hero text panel. */
 :root {
@@ -1223,6 +1223,25 @@ footer {
   .hero-sale {
     font-size: 1.2rem;
   }
+
+  /* Floating chat button: compact circular icon on phones — the wide
+     pill covered the hero name/price lines (Dec 2026, Adeel's video). */
+  .gb-chat-fab {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gb-chat-fab::before {
+    content: "💬";
+    font-size: 24px;
+    line-height: 1;
+  }
 }
 
 .hero-arrow {
@@ -1273,6 +1292,25 @@ footer {
   background: white;
   width: 22px;
   border-radius: 6px;
+}
+
+/* Floating "Need help? Chat with us" button (injected by js/site.js).
+   Desktop: wide text pill, bottom-right. Values copied exactly from the
+   old inline styles, so the desktop look is unchanged. */
+.gb-chat-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 999;
+  background: var(--primary, #7a4a2b);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 12px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-family: inherit;
 }
 
 /* Category icon strip (horizontal, scrollable on small screens) */

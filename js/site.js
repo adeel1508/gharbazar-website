@@ -34,11 +34,10 @@
       btn.href = "contact.html";
       btn.textContent = "Need help? Chat with us";
       btn.setAttribute("aria-label", "Chat with GharBazar support");
-      btn.style.cssText =
-        "position: fixed; right: 16px; bottom: 16px; z-index: 999;" +
-        "background: var(--primary, #7A4A2B); color: #fff; font-weight: 700; font-size: 0.9rem;" +
-        "padding: 12px 18px; border-radius: 999px; text-decoration: none;" +
-        "box-shadow: 0 4px 14px rgba(0,0,0,0.25); font-family: inherit;";
+      // Styling lives in css/style.css (.gb-chat-fab) so the mobile
+      // layout can restyle it — inline styles cannot be overridden by
+      // a media query.
+      btn.className = "gb-chat-fab";
       document.body.appendChild(btn);
     } catch (e) { /* never break the page for the chat button */ }
   }
