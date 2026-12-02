@@ -1,5 +1,9 @@
 /* GharBazar Main Application Script with Live Firebase Firestore & Auth Integration */
 
+/* ASSET VERSION ?v=2 (Dec 2026): pages import this file as ./js/app.js?v=2.
+   Bump the number in ALL pages whenever app.js or style.css changes, so a
+   phone never renders a mix of old HTML + new JS/CSS from cache. */
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, onSnapshot, addDoc, setDoc, doc, getDoc, getDocs, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -429,10 +433,17 @@ export function getImageSrc(product) {
 }
 
 // Hero slider images: wider and sharper than the 640px card thumbs. The
-// hero photo panel is ~55% of a ~1200px slide, so serve w_1000. Local (non-
-// Cloudinary) images pass through untouched via cloudinaryThumb.
+// Responsive hero image (Dec 2026 speed fix): the mobile hero panel is
+// ~360px wide, so w_640 is plenty there and ~2-3x fewer bytes than w_1000;
+// the desktop hero photo panel is ~55% of a ~1200px slide, so serve
+// w_1000. Local (non-Cloudinary) images pass through untouched via
+// cloudinaryThumb.
 export function getHeroImageSrc(product) {
-  if (product.imageUri) return cloudinaryThumb(product.imageUri, 1000);
+  if (product.imageUri) {
+    const width =
+      typeof window !== 'undefined' && window.innerWidth <= 640 ? 640 : 1000;
+    return cloudinaryThumb(product.imageUri, width);
+  }
   return getImageSrc(product);
 }
 
@@ -440,14 +451,17 @@ export function getHeroImageSrc(product) {
 // Android app): Firestore field `imageUris` is an array of URL strings and
 // its first entry is the cover (= imageUri). Fallback chain: imageUris ->
 // [imageUri] -> local drawable via imageKey (getImageSrc).
-export function getGalleryPhotos(product) {
+// `width` is the Cloudinary width (default 1000 for the main image);
+// thumbnails should pass 200 — they used to download the same w_1000
+// files as the main image, tripling gallery bytes on slow connections.
+export function getGalleryPhotos(product, width = 1000) {
   if (Array.isArray(product.imageUris)) {
     const urls = product.imageUris
       .filter(u => typeof u === 'string' && u.trim())
-      .map(u => cloudinaryThumb(u.trim(), 1000));
+      .map(u => cloudinaryThumb(u.trim(), width));
     if (urls.length > 0) return urls;
   }
-  if (product.imageUri) return [cloudinaryThumb(product.imageUri, 1000)];
+  if (product.imageUri) return [cloudinaryThumb(product.imageUri, width)];
   return [getImageSrc(product)];
 }
 

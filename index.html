@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
@@ -162,7 +162,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=2';
 
     let allProducts = [];
     let currentCategory = 'ALL';
@@ -456,8 +456,8 @@
       }
     };
   </script>
-  <script src="js/config.js"></script>
-  <script src="js/site.js"></script>
-  <script type="module" src="js/reviews.js"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/site.js?v=2"></script>
+  <script type="module" src="js/reviews.js?v=2"></script>
 </body>
 </html>

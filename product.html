@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
@@ -91,7 +91,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=2';
 
     let currentProduct = null;
     let selectedQuantity = 1;
@@ -167,7 +167,12 @@
       }
       metaDesc.setAttribute('content', seoDesc);
       const container = document.getElementById('product-detail-container');
-      const photos = getGalleryPhotos(p);
+      // Main image: w_640 on phones (displayed ~360px wide), w_1000 on
+      // desktop. Thumbnails are tiny: w_200 each — they used to download
+      // the same w_1000 files as the main image, which is why the detail
+      // photo stayed blank for ~10s on slow connections.
+      const photos = getGalleryPhotos(p, window.innerWidth <= 640 ? 640 : 1000);
+      const thumbPhotos = getGalleryPhotos(p, 200);
       galleryPhotos = photos;
       galleryIndex = 0;
       const specs = p.specs || [
@@ -179,11 +184,11 @@
       container.innerHTML = `
         <div>
           <div class="detail-img-wrap" id="gallery-wrap">
-            <img src="${photos[0]}" alt="${p.name}" class="detail-img" id="gallery-main-img">
+            <img src="${photos[0]}" alt="${p.name}" class="detail-img" id="gallery-main-img" fetchpriority="high">
           </div>
           ${photos.length > 1 ? `
           <div class="gallery-thumbs" id="gallery-thumbs">
-            ${photos.map((src, i) => `
+            ${thumbPhotos.map((src, i) => `
               <img src="${src}" alt="${p.name} photo ${i + 1}" class="gallery-thumb${i === 0 ? ' active' : ''}" data-index="${i}" loading="lazy" onclick="window.gbSelectPhoto(${i})">
             `).join('')}
           </div>` : ''}
@@ -284,8 +289,8 @@
       }
     };
   </script>
-  <script src="js/config.js"></script>
-  <script src="js/site.js"></script>
-  <script type="module" src="js/reviews.js"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/site.js?v=2"></script>
+  <script type="module" src="js/reviews.js?v=2"></script>
 </body>
 </html>

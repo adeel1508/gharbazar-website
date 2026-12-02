@@ -1,4 +1,9 @@
 /* GharBazar E-Commerce Website Stylesheet */
+
+/* ASSET VERSION ?v=2 (Dec 2026): every page links this file and js/app.js
+   with ?v=2. Bump the number in ALL pages whenever style.css or app.js
+   changes, so a phone never renders a mix of old HTML + new CSS (or the
+   reverse) from cache — that mix hid the mobile hero text panel. */
 :root {
   --primary: #9C3D22;
   --primary-hover: #81311b;
@@ -1531,17 +1536,13 @@ footer {
     text-align: center;
   }
 
-  .hero-slides {
-    height: 190px;
-  }
-
-  .hero-name {
-    font-size: 1rem;
-  }
-
-  .hero-price {
-    font-size: 0.95rem;
-  }
+  /* NOTE (Dec 2026): the old full-bleed-era hero rules lived here and broke
+     the split layout — `.hero-slides { height: 190px; }` came AFTER the
+     max-width:640px block, so on a phone it overruled the 440px stacked
+     height, squeezed the text panel to 0px and showed a photo-only
+     banner. Hero sizing now lives ONLY in the max-width:640px block
+     above (440px) and the base rule (360px desktop). Do not re-add
+     hero height/font rules here. */
 
   .detail-img-wrap {
     height: 300px;
