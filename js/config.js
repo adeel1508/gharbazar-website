@@ -7,5 +7,8 @@
    else — always read window.GHARBAZAR_CONFIG.WORKER_BASE_URL. */
 
 window.GHARBAZAR_CONFIG = {
-  WORKER_BASE_URL: ''
+  // Worker deployed 2 Dec 2026 (gharbazar-backend, health OK). Chat and
+  // support email activate once GEMINI_API_KEY + RESEND_API_KEY are set
+  // as Worker secrets in the Cloudflare dashboard.
+  WORKER_BASE_URL: 'https://gharbazar-backend.adeel-arif0786.workers.dev'
 };
