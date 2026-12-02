@@ -1088,7 +1088,7 @@ footer {
 
 .hero-slides {
   position: relative;
-  height: 300px;
+  height: 360px;
 }
 
 .hero-slide {
@@ -1097,7 +1097,8 @@ footer {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.5s;
-  display: block;
+  display: flex;
+  flex-direction: row;
 }
 
 .hero-slide.active {
@@ -1105,38 +1106,110 @@ footer {
   visibility: visible;
 }
 
-.hero-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.hero-caption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 48px 20px 16px;
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.65));
-  color: white;
+/* Split slide (Dec 2026): left text panel on the brand blue gradient,
+   right photo panel showing the WHOLE product photo (contain — never
+   cropped, never stretched). Replaces the old full-bleed cover banner,
+   which cut square photos in half and upscaled a 640px thumb 2x wide. */
+.hero-slide-text {
+  flex: 0 0 45%;
+  background: linear-gradient(135deg, #48AFFF 0%, #1B7FD4 100%);
+  color: #fff;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .hero-name {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .hero-price {
-  font-size: 1.05rem;
-  font-weight: 700;
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hero-sale {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.hero-original {
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: line-through;
+}
+
+.hero-cta {
+  margin-top: 6px;
+  background: #fff;
+  color: #1B7FD4;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 10px 22px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.hero-slide-photo {
+  flex: 1 1 55%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Mobile: stack — photo on top (~220px), text panel below. */
+@media (max-width: 640px) {
+  .hero-slides {
+    height: 440px;
+  }
+
+  .hero-slide {
+    flex-direction: column;
+  }
+
+  .hero-slide-photo {
+    flex: 0 0 220px;
+    order: -1;
+  }
+
+  .hero-slide-text {
+    flex: 1 1 auto;
+    padding: 20px;
+  }
+
+  .hero-name {
+    font-size: 1.2rem;
+  }
+
+  .hero-sale {
+    font-size: 1.2rem;
+  }
 }
 
 .hero-arrow {
@@ -1166,8 +1239,8 @@ footer {
 
 .hero-dots {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  bottom: 12px;
+  left: 12px;
   display: flex;
   gap: 6px;
   z-index: 2;

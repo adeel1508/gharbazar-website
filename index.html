@@ -162,7 +162,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js';
 
     let allProducts = [];
     let currentCategory = 'ALL';
@@ -343,10 +343,18 @@
       heroIndex = Math.min(heroIndex, featured.length - 1);
       slidesWrap.innerHTML = featured.map((p, i) => `
         <a class="hero-slide${i === heroIndex ? ' active' : ''}" href="product.html?id=${p.id}">
-          <img src="${getImageSrc(p)}" alt="${p.name}" class="hero-img" loading="${i === 0 ? 'eager' : 'lazy'}">
-          <span class="hero-caption">
+          <span class="hero-slide-text">
+            <span class="hero-eyebrow">Featured Product</span>
             <span class="hero-name">${p.name}</span>
-            <span class="hero-price">${formatPkr(p.pricePkr)} <span class="discount-badge">${DISCOUNT_PERCENT}% OFF</span></span>
+            <span class="hero-price">
+              <span class="hero-sale">${formatPkr(p.pricePkr)}</span>
+              <span class="hero-original">${formatPkr(originalPricePkr(p.pricePkr))}</span>
+              <span class="discount-badge">${DISCOUNT_PERCENT}% OFF</span>
+            </span>
+            <span class="hero-cta">Shop Now &rarr;</span>
+          </span>
+          <span class="hero-slide-photo">
+            <img src="${getHeroImageSrc(p)}" alt="${p.name}" class="hero-img" loading="${i === 0 ? 'eager' : 'lazy'}">
           </span>
         </a>
       `).join('');

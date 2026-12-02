@@ -428,6 +428,14 @@ export function getImageSrc(product) {
   return map[product.imageKey] || 'images/img_blanket_plain_blue_1795368928571.jpg';
 }
 
+// Hero slider images: wider and sharper than the 640px card thumbs. The
+// hero photo panel is ~55% of a ~1200px slide, so serve w_1000. Local (non-
+// Cloudinary) images pass through untouched via cloudinaryThumb.
+export function getHeroImageSrc(product) {
+  if (product.imageUri) return cloudinaryThumb(product.imageUri, 1000);
+  return getImageSrc(product);
+}
+
 // Gallery photos for a product, in display order. Contract (shared with the
 // Android app): Firestore field `imageUris` is an array of URL strings and
 // its first entry is the cover (= imageUri). Fallback chain: imageUris ->
