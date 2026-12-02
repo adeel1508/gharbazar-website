@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -175,7 +175,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=4';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=5';
 
     let allProducts = [];
     let currentCategory = 'ALL';
@@ -442,7 +442,7 @@
         <div class="product-card">
           <div class="product-img-wrap">
             <span class="category-tag">${categoryLabel(p.category)}</span>
-            <a href="product.html?id=${p.id}"><img src="${getImageSrc(p)}" alt="${p.name}" class="product-img" loading="lazy"></a>
+            <a href="product.html?id=${p.id}"><img src="${getImageSrc(p)}" alt="${p.name}" class="product-img" loading="lazy" decoding="async"></a>
           </div>
           <div class="product-info">
             <h3 class="product-name">
