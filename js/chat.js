@@ -66,16 +66,36 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
 
       try {
-        var res = await fetch(baseUrl.replace(/\/$/, "") + "/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, history: history.slice(0, -1) })
-        });
-        if (!res.ok) throw new Error("Chat request failed (" + res.status + ")");
-        var data = await res.json();
-        var reply = (data && (data.reply || data.message)) || "";
+        // One automatic retry: a single transient failure (slow mobile
+        // data dropping the request, a one-off Gemini hiccup) must not
+        // show the customer an error. Retry once after a 2s wait, keeping
+        // the "Typing…" indicator and the disabled input throughout so
+        // no error flashes in between. Only if the retry also fails do
+        // we show the existing error message + status.
+        var reply = "";
+        var lastErr = null;
+        for (var attempt = 0; attempt < 2; attempt++) {
+          try {
+            var res = await fetch(baseUrl.replace(/\/$/, "") + "/api/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: text, history: history.slice(0, -1) })
+            });
+            if (!res.ok) throw new Error("Chat request failed (" + res.status + ")");
+            var data = await res.json();
+            reply = (data && (data.reply || data.message)) || "";
+            if (!reply) throw new Error("Empty reply from chat service");
+            break;
+          } catch (err) {
+            lastErr = err;
+            reply = "";
+            if (attempt === 0) {
+              await new Promise(function (resolve) { setTimeout(resolve, 2000); });
+            }
+          }
+        }
+        if (!reply) throw lastErr;
         typingEl.remove();
-        if (!reply) throw new Error("Empty reply from chat service");
         addMessage(reply, "assistant");
         history.push({ role: "assistant", content: reply });
         setStatus("");
