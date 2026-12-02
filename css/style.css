@@ -1119,7 +1119,9 @@ footer {
   justify-content: center;
   align-items: flex-start;
   gap: 10px;
-  padding: 28px;
+  /* Left padding 64px clears the 38px prev arrow at left:12px (12+38+14 gap)
+     — the arrow used to cover the first letters of the name and price. */
+  padding: 28px 28px 28px 64px;
   min-width: 0;
 }
 
@@ -1201,6 +1203,12 @@ footer {
   .hero-slide-text {
     flex: 1 1 auto;
     padding: 20px;
+  }
+
+  /* Arrows sit centred on the 220px photo (not on the 440px slide middle,
+     where they straddled the photo/text seam and clipped the text). */
+  .hero-arrow {
+    top: 110px;
   }
 
   .hero-name {
