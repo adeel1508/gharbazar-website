@@ -120,6 +120,15 @@
           return;
         }
 
+        // Empty cart: back to the shop. Checked here (after the login
+        // gate) so a signed-out visitor always reaches the login page
+        // first instead of racing the two redirects.
+        if (getCart().length === 0) {
+          alert("Your cart is empty. Redirecting to shop.");
+          window.location.href = 'index.html';
+          return;
+        }
+
         // Prefill name & phone if available in user profile
         const profile = await getUserProfile(user.uid);
         if (profile) {
@@ -135,14 +144,8 @@
         }
       });
 
-      const cart = getCart();
-      if (cart.length === 0) {
-        alert("Your cart is empty. Redirecting to shop.");
-        window.location.href = 'index.html';
-        return;
-      }
-
       // Render summary items
+      const cart = getCart();
       const itemsList = document.getElementById('checkout-items-list');
       itemsList.innerHTML = cart.map(item => `
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
