@@ -4,60 +4,35 @@ import { openHome } from './helpers';
 // 25% OFF is DISPLAY ONLY: originalPrice = round(salePrice / 0.75),
 // computed at render time. The sale price (pricePkr) never changes, and
 // cart / checkout / order totals still use the sale price.
-// Worked examples verified against the spec (29 Nov 2026):
-//   1,949 -> 2,599 | 1,999 -> 2,665 | 2,599 -> 3,465
-//   3,599 -> 4,799 | 2,299 -> 3,065 | 2,999 -> 3,999 | 1,200 -> 1,600
+// Every check below is data-driven against the live catalogue — no
+// product is named, because the storefront renders only the live
+// Firestore `products` collection and the catalogue changes as the owner
+// adds/deletes products. (The old hard-coded product names failed from
+// ~25 Nov 2026, when the Firestore catalogue went live.)
 // Read-only, except the cart test which adds one item to the local cart
 // (localStorage only, signed out) and never proceeds to checkout.
-
-const DISCOUNT_CASES = [
-  {
-    name: 'Cozy Fleece Printed Double Bed Blanket',
-    sale: 'Rs 1,949',
-    original: 'Rs 2,599',
-  },
-  {
-    name: "Men's Unstitched Boski Plain Suit",
-    sale: 'Rs 1,999',
-    original: 'Rs 2,665',
-  },
-  {
-    name: 'Stylish Fleece Plain Double Bed Blanket',
-    sale: 'Rs 2,599',
-    original: 'Rs 3,465',
-  },
-  {
-    name: '3D Panel Fleece Embossed Double Bed Blanket',
-    sale: 'Rs 3,599',
-    original: 'Rs 4,799',
-  },
-  {
-    name: "Men's Unstitched Wool Plain Suit",
-    sale: 'Rs 2,299',
-    original: 'Rs 3,065',
-  },
-  {
-    name: "Men's Unstitched Wash And Wear Plain Suit",
-    sale: 'Rs 2,999',
-    original: 'Rs 3,999',
-  },
-] as const;
 
 function parsePkr(text: string | null): number {
   return Number((text || '').replace(/[^\d]/g, ''));
 }
 
+// "Rs 2,599" — the same formatting the site uses (formatPkr in js/app.js).
+function formatPkr(amount: number): string {
+  return 'Rs ' + amount.toLocaleString('en-US');
+}
+
 test('home cards show the exact 25% OFF original price', async ({ page }) => {
   await openHome(page);
 
-  for (const product of DISCOUNT_CASES) {
-    const card = page.locator('.product-card', { hasText: product.name });
-    await expect(card).toHaveCount(1);
-    // Sale price is unchanged.
-    await expect(card.locator('.product-price')).toHaveText(product.sale);
-    // Struck-through original price: round(sale / 0.75).
+  // Every live card's struck-through original must be the exact
+  // formatted round(sale / 0.75).
+  const count = await page.locator('.product-card').count();
+  expect(count).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < count; i++) {
+    const card = page.locator('.product-card').nth(i);
+    const sale = parsePkr(await card.locator('.product-price').textContent());
     await expect(card.locator('.product-original-price')).toHaveText(
-      product.original,
+      formatPkr(Math.round(sale / 0.75)),
     );
     // Green 25% OFF badge.
     await expect(card.locator('.discount-badge')).toHaveText('25% OFF');
@@ -88,18 +63,22 @@ test('every home card computes its original price as sale / 0.75', async ({
 test('product detail page shows the same discount', async ({ page }) => {
   await openHome(page);
 
-  const card = page.locator('.product-card', {
-    hasText: "Men's Unstitched Boski Plain Suit",
-  });
-  await card.locator('a', { hasText: 'Details' }).click();
+  // First live card, whatever it is: read its name and sale price, then
+  // check the detail page shows the same discount for it.
+  const card = page.locator('.product-card').first();
+  const name = ((await card.locator('.product-name').textContent()) || '').trim();
+  const saleText = ((await card.locator('.product-price').textContent()) || '').trim();
+  const sale = parsePkr(saleText);
+  expect(name).toBeTruthy();
+  expect(sale).toBeGreaterThan(0);
+
+  await card.locator('a.btn-secondary').click();
   await expect(page).toHaveURL(/product\.html\?id=/);
-  await expect(page.locator('.detail-title')).toHaveText(
-    "Men's Unstitched Boski Plain Suit",
-  );
-  // Sale price unchanged, original = round(1999 / 0.75) = 2665.
-  await expect(page.locator('.detail-price')).toHaveText('Rs 1,999');
+  await expect(page.locator('.detail-title')).toHaveText(name);
+  // Sale price unchanged, original = round(sale / 0.75).
+  await expect(page.locator('.detail-price')).toHaveText(saleText);
   await expect(page.locator('.product-original-price').first()).toHaveText(
-    'Rs 2,665',
+    formatPkr(Math.round(sale / 0.75)),
   );
   await expect(page.locator('.discount-badge').first()).toHaveText('25% OFF');
 });
@@ -117,20 +96,22 @@ test('cart total uses the sale price, not the original price', async ({
     timeout: 60_000,
   });
 
-  // Add one Cozy Fleece Blanket (sale Rs 1,949, original Rs 2,599).
-  const card = page.locator('.product-card', {
-    hasText: 'Cozy Fleece Printed Double Bed Blanket',
-  });
+  // Sale and original prices of the first live card, whatever it is.
+  const card = page.locator('.product-card').first();
+  const saleText = ((await card.locator('.product-price').textContent()) || '').trim();
+  const originalText = ((await card.locator('.product-original-price').textContent()) || '').trim();
+  expect(parsePkr(saleText)).toBeGreaterThan(0);
+
   await card.locator('.product-footer .btn-primary').click();
 
   // The cart drawer opens and the total is the SALE price.
   await expect(page.locator('#cart-modal')).toHaveClass(/open/);
   await expect(page.locator('#cart-drawer-count')).toHaveText('1');
-  await expect(page.locator('#cart-drawer-total')).toHaveText('Rs 1,949');
-  await expect(page.locator('#cart-drawer-total')).not.toHaveText('Rs 2,599');
+  await expect(page.locator('#cart-drawer-total')).toHaveText(saleText);
+  await expect(page.locator('#cart-drawer-total')).not.toHaveText(originalText);
   await expect(
     page.locator('#cart-drawer-items .cart-item-price').first(),
-  ).toHaveText('Rs 1,949');
+  ).toHaveText(saleText);
   // Deliberately no checkout click and no order placed.
 });
 

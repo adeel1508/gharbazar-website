@@ -1,21 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { openHome } from './helpers';
 
-// The 7 products the store must always show, with their exact prices.
-// (Counts use "at least" so a temporary extra test product, or a future
-// real product, does not break these checks.)
-// NOTE: the catalogue used to have 8 products. The owner deleted
-// "Men's Unstitched Cotton Plain Suit" (Rs 3,099) himself on 2026-11-25
-// and said NOT to re-add it — so 7 is the correct count now.
-const EXPECTED_PRODUCTS = [
-  { name: 'Cozy Fleece Printed Double Bed Blanket', price: 'Rs 1,949' },
-  { name: 'Fleece Printed Double Bed Blanket Navy White', price: 'Rs 1,949' },
-  { name: 'Stylish Fleece Plain Double Bed Blanket', price: 'Rs 2,599' },
-  { name: '3D Panel Fleece Embossed Double Bed Blanket', price: 'Rs 3,599' },
-  { name: "Men's Unstitched Boski Plain Suit", price: 'Rs 1,999' },
-  { name: "Men's Unstitched Wool Plain Suit", price: 'Rs 2,299' },
-  { name: "Men's Unstitched Wash And Wear Plain Suit", price: 'Rs 2,999' },
-] as const;
+// The storefront renders ONLY the live Firestore `products` collection
+// (subscribeProducts in js/app.js — the built-in catalogue is used only
+// if the collection is empty/unreachable). The catalogue changes as the
+// owner adds/deletes products, so NO test here names a specific product,
+// category or price: every check below reads what is actually live and
+// asserts the behaviour against it. (The old hard-coded 7 built-in
+// products failed from ~25 Nov 2026, when the Firestore catalogue went
+// live — none of them exists there any more — and each missing card
+// burned a full 30 s expect timeout, which is why E2E runs took
+// 76 minutes.)
 
 // "Rs 1,949" -> 1949. Used to check price-chip filtering and sorting,
 // which must run on the SALE price, never the struck-through original.
@@ -23,58 +18,81 @@ function parsePkr(text: string): number {
   return Number(text.replace(/[^\d]/g, ''));
 }
 
-test('home page shows all 7 products with exact prices', async ({ page }) => {
+test('home page shows live products with names and prices', async ({ page }) => {
   await openHome(page);
 
-  // At least the 7 real products (a temporary extra test product, or a
-  // future real product, must not break this check).
-  expect(await page.locator('.product-card').count()).toBeGreaterThanOrEqual(7);
+  const count = await page.locator('.product-card').count();
+  expect(count).toBeGreaterThanOrEqual(1);
 
-  for (const product of EXPECTED_PRODUCTS) {
-    const card = page.locator('.product-card', { hasText: product.name });
-    await expect(card).toHaveCount(1);
-    await expect(card.locator('.product-price')).toHaveText(product.price);
+  for (let i = 0; i < count; i++) {
+    const card = page.locator('.product-card').nth(i);
+    const name = ((await card.locator('.product-name').textContent()) || '').trim();
+    expect(name).toBeTruthy();
+    await expect(card.locator('.product-price')).toHaveText(/^Rs [\d,]+$/);
   }
 });
 
 test('search box filters products', async ({ page }) => {
   await openHome(page);
 
-  await page.locator('#search-input').fill('blanket');
-  // Only the 4 blankets match; no suit card may be visible.
-  await expect(
-    page.locator('.product-card', { hasText: 'Suit' }),
-  ).toHaveCount(0);
-  expect(
-    await page.locator('.product-card', { hasText: 'Blanket' }).count(),
-  ).toBeGreaterThanOrEqual(4);
+  const total = await page.locator('.product-card').count();
+  expect(total).toBeGreaterThanOrEqual(1);
+
+  // A word taken from the first live card's own name must match cards.
+  const firstName = (
+    (await page
+      .locator('.product-card')
+      .first()
+      .locator('.product-name')
+      .textContent()) || ''
+  ).trim();
+  const word = firstName
+    .split(/\s+/)
+    .find((w) => w.replace(/[^A-Za-z]/g, '').length >= 4);
+  expect(word).toBeTruthy();
+
+  await page.locator('#search-input').fill(word!.toLowerCase());
+  await expect
+    .poll(async () => page.locator('.product-card').count(), {
+      timeout: 10_000,
+    })
+    .toBeGreaterThanOrEqual(1);
+  expect(await page.locator('.product-card').count()).toBeLessThanOrEqual(
+    total,
+  );
+
+  // A term that matches nothing shows the empty state, not a stale grid.
+  await page.locator('#search-input').fill('zzzznomatch');
+  await expect(page.locator('.product-card')).toHaveCount(0);
+  await expect(page.locator('.empty-state')).toBeVisible();
 
   // Clearing the search brings the full catalogue back.
   await page.locator('#search-input').fill('');
-  expect(await page.locator('.product-card').count()).toBeGreaterThanOrEqual(7);
+  await expect(page.locator('.product-card')).toHaveCount(total);
 });
 
 test('category filter chips work', async ({ page }) => {
   await openHome(page);
 
-  await page.locator('.filter-btn[data-category="BLANKETS"]').click();
-  await expect(
-    page.locator('.product-card', { hasText: 'Suit' }),
-  ).toHaveCount(0);
-  expect(
-    await page.locator('.product-card', { hasText: 'Blanket' }).count(),
-  ).toBeGreaterThanOrEqual(4);
+  const total = await page.locator('.product-card').count();
+  expect(total).toBeGreaterThanOrEqual(1);
 
-  await page.locator('.filter-btn[data-category="MENS_SUITS"]').click();
-  await expect(
-    page.locator('.product-card', { hasText: 'Blanket' }),
-  ).toHaveCount(0);
-  expect(
-    await page.locator('.product-card', { hasText: 'Suit' }).count(),
-  ).toBeGreaterThanOrEqual(3);
+  // Chips are rebuilt from the live catalogue: ALL first, then one per
+  // live category, with the raw stored value in data-category (e.g.
+  // "Men's Suits" — never assume BLANKETS / MENS_SUITS exist).
+  const chips = page.locator('.filter-btn[data-category]');
+  expect(await chips.count()).toBeGreaterThanOrEqual(2); // ALL + a category
+  const firstCategory = await chips.nth(1).getAttribute('data-category');
+  expect(firstCategory).toBeTruthy();
+  expect(firstCategory).not.toBe('ALL');
+
+  await chips.nth(1).click();
+  const filtered = await page.locator('.product-card').count();
+  expect(filtered).toBeGreaterThanOrEqual(1);
+  expect(filtered).toBeLessThanOrEqual(total);
 
   await page.locator('.filter-btn[data-category="ALL"]').click();
-  expect(await page.locator('.product-card').count()).toBeGreaterThanOrEqual(7);
+  await expect(page.locator('.product-card')).toHaveCount(total);
 });
 
 test('hero slider shows featured products with a discount badge', async ({
