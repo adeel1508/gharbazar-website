@@ -29,6 +29,20 @@ test('mobile hero slider shows text panel with name, price and Shop Now', async 
   await expect(textPanel.locator('.hero-sale')).toHaveText(/^Rs [\d,]+$/);
   await expect(textPanel.locator('.hero-cta')).toBeVisible();
   await expect(textPanel.locator('.hero-cta')).toHaveText(/Shop Now/);
+
+  // The Shop Now button must be FULLY inside the slide: a loaded square
+  // photo used to stretch the photo panel from 220px to ~366px (its
+  // intrinsic height), pushing the price/Shop Now below the slide's
+  // bottom edge where overflow:hidden clips them (Dec 2026 — reproduced
+  // locally). toBeVisible alone does NOT catch that: Playwright counts a
+  // clipped element as visible. The photo panel now has min-height: 0.
+  const slidesBox = await page.locator('.hero-slides').boundingBox();
+  const ctaBox = await textPanel.locator('.hero-cta').boundingBox();
+  expect(slidesBox).not.toBeNull();
+  expect(ctaBox).not.toBeNull();
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(
+    slidesBox!.y + slidesBox!.height + 1,
+  );
 });
 
 test('mobile chat button is a compact circle that does not cover hero text', async ({
@@ -74,4 +88,28 @@ test('mobile chat button is a compact circle that does not cover hero text', asy
       btn.y + btn.height > box.y;
     expect(intersects).toBe(false);
   }
+
+  // With the Dec 2026 padding fix the name/price/CTA text must END left
+  // of the button (its left edge is 72px from the viewport right: 56px
+  // button + right:16px) even where the button vertically overlaps the
+  // panel — text never runs under it. The panel background may still sit
+  // under the button; only the text is asserted here.
+  for (const sel of ['.hero-name', '.hero-sale', '.hero-cta']) {
+    const box = await page
+      .locator(`.hero-slide.active .hero-slide-text ${sel}`)
+      .boundingBox();
+    if (!box) continue;
+    expect(box.x + box.width).toBeLessThanOrEqual(btn.x - 4);
+  }
+});
+
+test('hero loading skeleton hides once the slider loads', async ({
+  page,
+}) => {
+  await openHome(page);
+
+  // The static skeleton is replaced by the real slider once Firestore
+  // connects — it must not linger on top of (or below) the hero.
+  await expect(page.locator('#hero-skeleton')).toBeHidden();
+  await expect(page.locator('.hero-slide.active')).toBeVisible();
 });

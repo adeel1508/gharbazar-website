@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -62,6 +62,19 @@
     <div class="sync-banner" id="sync-banner">
       <div class="sync-dot" id="sync-dot"></div>
       <span id="sync-text">Connecting to Cloud Firestore...</span>
+    </div>
+
+    <!-- Hero loading skeleton (Dec 2026): shown until renderHeroSlider()
+         fills the real slider after Firestore connects; hidden by it. -->
+    <div class="hero-skeleton" id="hero-skeleton" aria-hidden="true">
+      <div class="hero-skeleton-text">
+        <span class="hero-skeleton-line hero-skeleton-line--short"></span>
+        <span class="hero-skeleton-line hero-skeleton-line--long"></span>
+        <span class="hero-skeleton-line hero-skeleton-line--mid"></span>
+        <span class="hero-skeleton-cta"></span>
+        <span class="hero-skeleton-note">Loading featured products…</span>
+      </div>
+      <div class="hero-skeleton-photo"></div>
     </div>
 
     <!-- Hero Slider (built from loaded products) -->
@@ -162,7 +175,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=3';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=4';
 
     let allProducts = [];
     let currentCategory = 'ALL';
@@ -333,13 +346,16 @@
       const slider = document.getElementById('hero-slider');
       const slidesWrap = document.getElementById('hero-slides');
       const dotsWrap = document.getElementById('hero-dots');
+      const skeleton = document.getElementById('hero-skeleton');
       const featured = allProducts.slice(0, HERO_SLIDE_COUNT);
       if (featured.length === 0) {
         slider.hidden = true;
+        if (skeleton) skeleton.hidden = true;
         stopHeroAutoplay();
         return;
       }
       slider.hidden = false;
+      if (skeleton) skeleton.hidden = true;
       heroIndex = Math.min(heroIndex, featured.length - 1);
       slidesWrap.innerHTML = featured.map((p, i) => `
         <a class="hero-slide${i === heroIndex ? ' active' : ''}" href="product.html?id=${p.id}">
@@ -456,8 +472,8 @@
       }
     };
   </script>
-  <script src="js/config.js?v=3"></script>
-  <script src="js/site.js?v=3"></script>
-  <script type="module" src="js/reviews.js?v=3"></script>
+  <script src="js/config.js?v=4"></script>
+  <script src="js/site.js?v=4"></script>
+  <script type="module" src="js/reviews.js?v=4"></script>
 </body>
 </html>

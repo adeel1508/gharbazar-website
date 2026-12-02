@@ -1,6 +1,6 @@
 /* GharBazar Main Application Script with Live Firebase Firestore & Auth Integration */
 
-/* ASSET VERSION ?v=3 (Dec 2026): pages import this file as ./js/app.js?v=3.
+/* ASSET VERSION ?v=4 (Dec 2026): pages import this file as ./js/app.js?v=4.
    Bump the number in ALL pages whenever app.js or style.css changes, so a
    phone never renders a mix of old HTML + new JS/CSS from cache. */
 

@@ -1,7 +1,7 @@
 /* GharBazar E-Commerce Website Stylesheet */
 
-/* ASSET VERSION ?v=3 (Dec 2026): every page links this file and js/app.js
-   with ?v=3. Bump the number in ALL pages whenever style.css or app.js
+/* ASSET VERSION ?v=4 (Dec 2026): every page links this file and js/app.js
+   with ?v=4. Bump the number in ALL pages whenever style.css or app.js
    changes, so a phone never renders a mix of old HTML + new CSS (or the
    reverse) from cache — that mix hid the mobile hero text panel. */
 :root {
@@ -1091,6 +1091,77 @@ footer {
   box-shadow: var(--shadow);
 }
 
+/* Hero loading skeleton (Dec 2026): static placeholder in the hero's
+   place until renderHeroSlider() fills the real slider after Firestore
+   connects — without it the page shows a blank gap, then a layout jump.
+   Same 360px/470px heights as the slider, so nothing moves when it swaps.
+   NOTE: the [hidden] rule is required — author `display: flex` beats the
+   UA stylesheet's `[hidden] { display: none }`. */
+.hero-skeleton {
+  display: flex;
+  height: 360px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 20px;
+  background: #e8eef4;
+  box-shadow: var(--shadow);
+}
+
+.hero-skeleton[hidden] {
+  display: none;
+}
+
+.hero-skeleton-text {
+  flex: 0 0 45%;
+  background: linear-gradient(135deg, #48AFFF 0%, #1B7FD4 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 28px;
+}
+
+.hero-skeleton-line {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.hero-skeleton-line--short {
+  width: 40%;
+}
+
+.hero-skeleton-line--long {
+  width: 85%;
+  height: 22px;
+}
+
+.hero-skeleton-line--mid {
+  width: 60%;
+}
+
+.hero-skeleton-cta {
+  display: block;
+  width: 120px;
+  height: 38px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  margin-top: 6px;
+}
+
+.hero-skeleton-note {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.hero-skeleton-photo {
+  flex: 1 1 55%;
+  background: #dfe7ee;
+}
+
 .hero-slides {
   position: relative;
   height: 360px;
@@ -1217,8 +1288,11 @@ footer {
 
 /* Mobile: stack — photo on top (~220px), text panel below. */
 @media (max-width: 640px) {
+  /* 470px, not 440: the text panel's content is ~238px tall for a
+     3-line product name, so 220px of text room left the Shop Now button
+     2px from being clipped by the slider's overflow:hidden. */
   .hero-slides {
-    height: 440px;
+    height: 470px;
   }
 
   .hero-slide {
@@ -1228,16 +1302,53 @@ footer {
   .hero-slide-photo {
     flex: 0 0 220px;
     order: -1;
+    /* min-height: 0 is load-bearing: without it the automatic minimum
+       size lets a loaded square photo stretch this panel to its
+       intrinsic height (~366px), pushing the name/price/Shop Now below
+       the slide's bottom edge where overflow:hidden clips them (Dec
+       2026 — reproduced locally: 220px before the image arrived,
+       366px after). With it the photo is exactly 220px, whatever the
+       image is or whenever it arrives. */
+    min-height: 0;
   }
 
   .hero-slide-text {
     flex: 1 1 auto;
+    /* Right padding 72px clears the fixed 56px chat button: the button's
+       left edge sits 72px from the viewport right (56px + right:16px)
+       and this panel's right edge is 12px in (main padding is 16px 12px
+       under max-width:767px), so 72px ends the name/price lines 12px
+       clear of the button. Without it the button sat on top of the
+       name's end and the price line (Dec 2026, Adeel's video). The
+       button may still cover the blue panel background, but never the
+       text. (64px was tried first — it left only a 4px gap, too thin.) */
+    padding: 20px 72px 20px 20px;
+  }
+
+  /* Loading skeleton stacks like the real slider (photo top, text below). */
+  .hero-skeleton {
+    height: 470px;
+    flex-direction: column;
+  }
+
+  .hero-skeleton-photo {
+    flex: 0 0 220px;
+    order: -1;
+  }
+
+  .hero-skeleton-text {
+    flex: 1 1 auto;
     padding: 20px;
   }
 
-  /* Arrows sit centred on the 220px photo (not on the 440px slide middle,
-     where they straddled the photo/text seam and clipped the text). */
-  .hero-arrow {
+  /* Arrows sit centred on the 220px photo (not on the 470px slide middle,
+     where they straddled the photo/text seam and clipped the eyebrow).
+     NOTE the extra .hero-slider specificity: the base .hero-arrow rule
+     (top: 50%) sits AFTER this media query in the file, so a plain
+     .hero-arrow rule here loses to it — same ordering trap as the
+     .gb-chat-fab mobile circle in Dec 2026. Measured before this fix:
+     computed top was 235px (50% of 470), not 110px. */
+  .hero-slider .hero-arrow {
     top: 110px;
   }
 
