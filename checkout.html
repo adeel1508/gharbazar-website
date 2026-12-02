@@ -108,7 +108,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { getCart, getCartTotalPkr, formatPkr, getImageSrc, POPULAR_CITIES, placeOrder, onAuth, getUserProfile, setupHeaderAuth } from './js/app.js';
+    import { getCart, getCartTotalPkr, formatPkr, getImageSrc, POPULAR_CITIES, placeOrder, onAuth, setupHeaderAuth } from './js/app.js';
 
     document.addEventListener('DOMContentLoaded', () => {
       setupHeaderAuth();
@@ -129,19 +129,10 @@
           return;
         }
 
-        // Prefill name & phone if available in user profile
-        const profile = await getUserProfile(user.uid);
-        if (profile) {
-          if (profile.displayName && !document.getElementById('customer-name').value) {
-            document.getElementById('customer-name').value = profile.displayName;
-          }
-          if (profile.phone && !document.getElementById('phone-number').value) {
-            document.getElementById('phone-number').value = profile.phone;
-          }
-          if (profile.addresses && profile.addresses.length > 0 && !document.getElementById('delivery-address').value) {
-            document.getElementById('delivery-address').value = profile.addresses[0];
-          }
-        }
+        // NO pre-fill (Adeel, 2 Dec 2026, Option 2): naam, phone, address
+        // aur city — chaaron fields har order par khaali hote hain aur
+        // customer har dafa dobara likhta hai, chahe profile me saved hon.
+        // Is liye yahan profile parhi hi nahi jati.
       });
 
       // Render summary items
