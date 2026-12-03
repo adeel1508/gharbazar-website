@@ -227,9 +227,11 @@ test('slow connection shows saved products fast, then swaps in live products', a
   // and its retries get held again too), so the live snapshot can never
   // arrive while the route is armed. With the route off, the SDK
   // re-establishes the stream and the live products replace the saved
-  // ones — more than 8 cards, banner says loaded.
+  // ones — more than 8 cards, and the banner hides after briefly
+  // showing "Products loaded" (the text is only visible ~1.5 s, so
+  // hidden is the stable assertion).
   await page.unroute('**/firestore.googleapis.com/**');
-  await expect(page.locator('#sync-text')).toHaveText('Products loaded', {
+  await expect(page.locator('#sync-banner')).toBeHidden({
     timeout: 60_000,
   });
   await expect

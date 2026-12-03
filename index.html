@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -188,6 +188,14 @@
     let heroTimer = null;
     const HERO_SLIDE_COUNT = 5;
 
+    // Sync banner hide timers: "Products loaded" shows briefly, then the
+    // banner fades out and is removed from layout. Both handles are
+    // cleared on every callback so a re-fire (optimistic render, slow
+    // note, live snapshot) never hides the banner early or leaves a
+    // stale timer behind.
+    let syncHideTimer = null;
+    let syncFadeTimer = null;
+
     // Category requested via ?category=... (e.g. from the footer or drawer
     // links on other pages). Applied once products have loaded.
     const pendingCategory = new URLSearchParams(window.location.search).get('category');
@@ -272,8 +280,25 @@
         text.textContent = message;
         if (isLive) {
           dot.classList.add('live');
+          // Live data arrived: show the "Products loaded" confirmation
+          // briefly, then fade the banner out and remove it from layout.
+          banner.classList.remove('sync-banner--hidden', 'sync-banner--fading');
+          clearTimeout(syncHideTimer);
+          clearTimeout(syncFadeTimer);
+          syncHideTimer = setTimeout(() => {
+            banner.classList.add('sync-banner--fading');
+            syncFadeTimer = setTimeout(() => {
+              banner.classList.add('sync-banner--hidden');
+            }, 350);
+          }, 1500);
         } else {
           dot.classList.remove('live');
+          // Not live yet (loading / saved / slow / error): keep the
+          // banner visible and cancel any pending hide from an earlier
+          // callback, so the status stays readable until live data lands.
+          clearTimeout(syncHideTimer);
+          clearTimeout(syncFadeTimer);
+          banner.classList.remove('sync-banner--hidden', 'sync-banner--fading');
         }
 
         if (pendingCategory && (pendingCategory === 'ALL' || products.some(p => p.category === pendingCategory))) {

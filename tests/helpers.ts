@@ -46,10 +46,13 @@ export async function openHome(
   // alone no longer prove live data — and every saved product was
   // deleted from the live catalogue, so tapping one before live loads
   // lands on "Product Not Found". Tests that click through to product
-  // pages must run on live products, so wait for the live banner too
-  // (the slow-connection test opts out with { waitForLive: false }).
+  // pages must run on live products, so wait for the live banner to
+  // disappear too (the slow-connection test opts out with
+  // { waitForLive: false }). The banner shows "Products loaded" for
+  // ~1.5 s after the live snapshot, then fades out and hides — hidden
+  // is the stable signal, the text itself is too transient to assert.
   if (opts.waitForLive !== false) {
-    await expect(page.locator('#sync-text')).toHaveText('Products loaded', {
+    await expect(page.locator('#sync-banner')).toBeHidden({
       timeout: 60_000,
     });
   }
