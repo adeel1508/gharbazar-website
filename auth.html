@@ -33,7 +33,7 @@
     <div class="card" style="max-width: 460px; width: 100%;">
       
       <!-- Tab Controls -->
-      <div style="display: flex; border-bottom: 2px solid var(--outline-variant); margin-bottom: 24px;">
+      <div id="auth-tabs" style="display: flex; border-bottom: 2px solid var(--outline-variant); margin-bottom: 24px;">
         <button id="tab-login" class="auth-tab active" style="flex: 1; padding: 12px; font-weight: 700; border: none; background: none; cursor: pointer; border-bottom: 3px solid var(--primary); color: var(--primary); font-size: 1rem;">
           Log In
         </button>
@@ -57,9 +57,31 @@
           <input type="password" id="login-password" class="form-input" placeholder="Enter your password" required>
         </div>
 
+        <div style="text-align: right; margin-bottom: 4px;">
+          <a href="#" id="forgot-password-link" style="font-size: 0.9rem; font-weight: 600; color: var(--primary); text-decoration: none;">Forgot password?</a>
+        </div>
+
         <button type="submit" id="btn-login-submit" class="btn-primary" style="width: 100%; padding: 14px; font-size: 1rem; margin-top: 8px;">
           Log In
         </button>
+      </form>
+
+      <!-- Password Reset Form (hidden until "Forgot password?" is clicked) -->
+      <form id="reset-form" style="display: none;" novalidate>
+        <p style="font-size: 0.95rem; color: var(--on-surface-variant); margin-bottom: 20px;">Enter your account email and we will send you a link to reset your password.</p>
+
+        <div class="form-group">
+          <label class="form-label" for="reset-email">Email Address *</label>
+          <input type="email" id="reset-email" class="form-input" placeholder="e.g. user@example.com" required>
+        </div>
+
+        <button type="submit" id="btn-reset-submit" class="btn-primary" style="width: 100%; padding: 14px; font-size: 1rem; margin-top: 8px;">
+          Send reset link
+        </button>
+
+        <div style="text-align: center; margin-top: 16px;">
+          <a href="#" id="back-to-login-link" style="font-size: 0.9rem; font-weight: 600; color: var(--primary); text-decoration: none;">← Back to Log In</a>
+        </div>
       </form>
 
       <!-- Signup Form -->
@@ -115,16 +137,37 @@
   <script src="js/config.js?v=4"></script>
   <script src="js/site.js?v=4"></script>
   <script type="module">
-    import { onAuth, logInWithEmail, signUpWithEmail, logInWithGoogle, formatAuthError } from './js/app.js?v=5';
+    import { onAuth, logInWithEmail, signUpWithEmail, logInWithGoogle, sendPasswordReset, formatAuthError } from './js/app.js?v=6';
 
     const urlParams = new URLSearchParams(window.location.search);
     const redirectTarget = urlParams.get('redirect') || 'index.html';
 
     const alertBox = document.getElementById('auth-alert');
+    const tabRow = document.getElementById('auth-tabs');
     const tabLogin = document.getElementById('tab-login');
     const tabSignup = document.getElementById('tab-signup');
     const loginForm = document.getElementById('login-form');
     const signupForm = document.getElementById('signup-form');
+    const resetForm = document.getElementById('reset-form');
+
+    function showResetForm() {
+      clearAlert();
+      tabRow.style.display = 'none';
+      loginForm.style.display = 'none';
+      signupForm.style.display = 'none';
+      resetForm.style.display = 'block';
+      // Pre-fill from the login field if the user already typed an email.
+      const loginEmail = document.getElementById('login-email').value.trim();
+      if (loginEmail) document.getElementById('reset-email').value = loginEmail;
+      document.getElementById('reset-email').focus();
+    }
+
+    function showLoginForm() {
+      clearAlert();
+      resetForm.style.display = 'none';
+      tabRow.style.display = 'flex';
+      tabLogin.click();
+    }
 
     function showAlert(msg, isSuccess = false) {
       alertBox.style.display = 'block';
@@ -146,6 +189,8 @@
 
     tabLogin.addEventListener('click', () => {
       clearAlert();
+      resetForm.style.display = 'none';
+      tabRow.style.display = 'flex';
       tabLogin.style.borderBottom = '3px solid var(--primary)';
       tabLogin.style.color = 'var(--primary)';
       tabSignup.style.borderBottom = '3px solid transparent';
@@ -156,6 +201,8 @@
 
     tabSignup.addEventListener('click', () => {
       clearAlert();
+      resetForm.style.display = 'none';
+      tabRow.style.display = 'flex';
       tabSignup.style.borderBottom = '3px solid var(--primary)';
       tabSignup.style.color = 'var(--primary)';
       tabLogin.style.borderBottom = '3px solid transparent';
@@ -189,6 +236,47 @@
         showAlert(formatAuthError(err));
         btn.disabled = false;
         btn.textContent = "Log In";
+      }
+    });
+
+    document.getElementById('forgot-password-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      showResetForm();
+    });
+
+    document.getElementById('back-to-login-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      showLoginForm();
+    });
+
+    resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const email = document.getElementById('reset-email').value.trim();
+
+      if (!email || !/.+@.+\..+/.test(email)) {
+        showAlert("Please enter a valid email address.");
+        return;
+      }
+
+      const btn = document.getElementById('btn-reset-submit');
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+
+      try {
+        await sendPasswordReset(email);
+        showAlert("Password reset link sent to your email. Please check your inbox (and spam folder).", true);
+      } catch (err) {
+        // Do not reveal whether the account exists: a missing account
+        // gets the same success message as a real one.
+        if (err.code === 'auth/user-not-found') {
+          showAlert("Password reset link sent to your email. Please check your inbox (and spam folder).", true);
+        } else {
+          showAlert(formatAuthError(err));
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send reset link";
       }
     });
 

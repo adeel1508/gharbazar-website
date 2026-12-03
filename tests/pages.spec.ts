@@ -53,6 +53,32 @@ test('auth page loads with the login form', async ({ page }) => {
   // Deliberately no login attempt here.
 });
 
+test('auth page shows the forgot-password reset form', async ({ page }) => {
+  await page.goto('auth.html');
+  await expect(page.locator('#forgot-password-link')).toBeVisible();
+  await expect(page.locator('#reset-form')).toBeHidden();
+  await page.locator('#forgot-password-link').click();
+  await expect(page.locator('#reset-form')).toBeVisible();
+  await expect(page.locator('#login-form')).toBeHidden();
+  await expect(page.locator('#reset-email')).toBeVisible();
+  // Pre-filled from the login field when the user already typed an email.
+  await page.locator('#back-to-login-link').click();
+  await expect(page.locator('#login-form')).toBeVisible();
+  await page.locator('#login-email').fill('someone@example.com');
+  await page.locator('#forgot-password-link').click();
+  await expect(page.locator('#reset-email')).toHaveValue('someone@example.com');
+  // Invalid email shows an error and sends nothing.
+  await page.locator('#reset-email').fill('not-an-email');
+  await page.locator('#btn-reset-submit').click();
+  await expect(page.locator('#auth-alert')).toContainText(
+    'valid email address',
+  );
+  // Back to login restores the login form.
+  await page.locator('#back-to-login-link').click();
+  await expect(page.locator('#login-form')).toBeVisible();
+  await expect(page.locator('#reset-form')).toBeHidden();
+});
+
 test('admin page shows the login gate when signed out', async ({ page }) => {
   await page.goto('admin.html');
   // Signed-out visitors get the admin login form, not the dashboard.
