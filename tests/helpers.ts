@@ -16,7 +16,10 @@ import { expect, test, type Page } from '@playwright/test';
 // cache-busting query is kept so a stale cached copy can never mask a
 // fresh load. If the site is briefly mid-deploy, the loop below retries
 // every 30s for up to 10 minutes.
-export async function openHome(page: Page) {
+export async function openHome(
+  page: Page,
+  opts: { waitForLive?: boolean } = {},
+) {
   test.setTimeout(12 * 60 * 1000);
   const deadline = Date.now() + 10 * 60 * 1000;
   for (;;) {
@@ -39,4 +42,15 @@ export async function openHome(page: Page) {
   await expect(page.locator('.product-card').first()).toBeVisible({
     timeout: 60_000,
   });
+  // The homepage now renders the saved catalogue immediately, so cards
+  // alone no longer prove live data — and every saved product was
+  // deleted from the live catalogue, so tapping one before live loads
+  // lands on "Product Not Found". Tests that click through to product
+  // pages must run on live products, so wait for the live banner too
+  // (the slow-connection test opts out with { waitForLive: false }).
+  if (opts.waitForLive !== false) {
+    await expect(page.locator('#sync-text')).toHaveText('Products loaded', {
+      timeout: 60_000,
+    });
+  }
 }

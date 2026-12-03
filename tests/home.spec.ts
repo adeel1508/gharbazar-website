@@ -207,7 +207,8 @@ test('slow connection shows saved products fast, then swaps in live products', a
     await route.continue();
   });
 
-  await openHome(page);
+  // Do NOT wait for live data here — that is the thing under test.
+  await openHome(page, { waitForLive: false });
 
   // Saved catalogue renders immediately: exactly the 8 built-ins.
   await expect(page.locator('.product-card')).toHaveCount(8);
@@ -221,10 +222,15 @@ test('slow connection shows saved products fast, then swaps in live products', a
   });
   await expect(page.locator('.product-card')).toHaveCount(8);
 
-  // When the delayed snapshot finally arrives (~20 s), live products
-  // replace the saved ones — more than 8 cards, banner says loaded.
+  // Release the delay: a 20 s hold on EVERY Firestore request breaks
+  // the SDK's stream lifecycle (it fires an empty from-cache snapshot
+  // and its retries get held again too), so the live snapshot can never
+  // arrive while the route is armed. With the route off, the SDK
+  // re-establishes the stream and the live products replace the saved
+  // ones — more than 8 cards, banner says loaded.
+  await page.unroute('**/firestore.googleapis.com/**');
   await expect(page.locator('#sync-text')).toHaveText('Products loaded', {
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect
     .poll(async () => page.locator('.product-card').count(), {
