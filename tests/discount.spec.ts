@@ -122,3 +122,50 @@ test('product pages never show the supplier name', async ({ page }) => {
   await expect(page.locator('.detail-title')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('body')).not.toContainText('Markaz');
 });
+
+// Per-product discount (Dec 2026): a product may carry discountPct
+// (set in the admin add/edit form, the same field name the app uses).
+// Display rule: original = round(sale / (1 - pct/100)) with that
+// product's pct, and 25% when the field is absent. The sale price never
+// changes. These checks run against the render helpers directly — no
+// live product has a custom discount set yet, and no live data is
+// changed here. (The ?v=8 in the import must match the app.js version
+// the pages import.)
+test('per-product discount helpers use discountPct when present, 25% otherwise', async ({
+  page,
+}) => {
+  await openHome(page);
+  const r = await page.evaluate(async () => {
+    const m = await import('./js/app.js?v=8');
+    return {
+      absent: m.discountPctOf({}),
+      nullField: m.discountPctOf({ discountPct: null }),
+      forty: m.discountPctOf({ discountPct: 40 }),
+      zero: m.discountPctOf({ discountPct: 0 }),
+      outOfRange: m.discountPctOf({ discountPct: 99 }),
+      negative: m.discountPctOf({ discountPct: -5 }),
+      origDefault: m.originalPricePkr(1900),
+      orig40: m.originalPricePkr(1900, 40),
+      orig0: m.originalPricePkr(1900, 0),
+    };
+  });
+  expect(r.absent).toBe(25);
+  expect(r.nullField).toBe(25);
+  expect(r.forty).toBe(40);
+  expect(r.zero).toBe(0);
+  expect(r.outOfRange).toBe(90);
+  expect(r.negative).toBe(0);
+  expect(r.origDefault).toBe(Math.round(1900 / 0.75));
+  expect(r.orig40).toBe(Math.round(1900 / 0.6));
+  expect(r.orig0).toBe(1900);
+});
+
+test('admin add/edit form has a Discount % field', async ({ page }) => {
+  // Read-only: the form markup is in the DOM even before admin login.
+  await page.goto('admin.html?cb=' + Date.now());
+  const field = page.locator('#edit-discount');
+  await expect(field).toHaveCount(1);
+  await expect(field).toHaveAttribute('min', '0');
+  await expect(field).toHaveAttribute('max', '90');
+  await expect(field).toHaveValue('25');
+});

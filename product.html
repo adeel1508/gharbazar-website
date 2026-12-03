@@ -91,7 +91,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=7';
+    import { subscribeProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=8';
 
     let currentProduct = null;
     let selectedQuantity = 1;
@@ -200,8 +200,8 @@
           <h1 class="detail-title">${p.name}</h1>
           <div class="detail-price-row">
             <div class="detail-price">${formatPkr(p.pricePkr)}</div>
-            <span class="product-original-price detail-original-price">${formatPkr(originalPricePkr(p.pricePkr))}</span>
-            <span class="discount-badge">${DISCOUNT_PERCENT}% OFF</span>
+            <span class="product-original-price detail-original-price">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
+            <span class="discount-badge">${discountPctOf(p)}% OFF</span>
           </div>
           <p class="detail-desc">${p.description || "Premium quality winter essential crafted with superior warmth and refined Pakistani craftsmanship."}</p>
           
