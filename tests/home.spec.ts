@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { openHome } from './helpers';
 
-// The storefront renders ONLY the live Firestore `products` collection
-// (subscribeProducts in js/app.js — the built-in catalogue is used only
-// if the collection is empty/unreachable). The catalogue changes as the
+// The storefront renders the saved 8-product catalogue IMMEDIATELY on
+// load (subscribeProducts in js/app.js fires the callback with
+// BUILT_IN_PRODUCTS first), then swaps in the live Firestore `products`
+// collection when the first snapshot arrives — so a slow connection shows
+// products at once instead of a stuck loading banner, and the live
+// catalogue still wins in the end. The catalogue changes as the
 // owner adds/deletes products, so NO test here names a specific product,
 // category or price: every check below reads what is actually live and
 // asserts the behaviour against it. (The old hard-coded 7 built-in
@@ -189,4 +192,46 @@ test('hamburger opens the mobile navigation drawer', async ({ page }) => {
 test('home page never shows the supplier name', async ({ page }) => {
   await openHome(page);
   await expect(page.locator('body')).not.toContainText('Markaz');
+});
+
+test('slow connection shows saved products fast, then swaps in live products', async ({
+  page,
+}) => {
+  // Simulates slow mobile data (~22 K/s, Adeel's screenshot 3 Dec 2026):
+  // every Firestore response is delayed 20 s. The homepage must NOT sit
+  // blank on a loading banner — the saved catalogue renders at once, a
+  // slow-connection note appears at ~10 s, and the live products still
+  // replace the saved ones when the delayed snapshot arrives.
+  await page.route('**/firestore.googleapis.com/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 20_000));
+    await route.continue();
+  });
+
+  await openHome(page);
+
+  // Saved catalogue renders immediately: exactly the 8 built-ins.
+  await expect(page.locator('.product-card')).toHaveCount(8);
+  await expect(page.locator('#sync-text')).toHaveText(
+    /Loading products\.\.\.|Slow connection/,
+  );
+
+  // At ~10 s the timeout fires: slow-connection note, saved products stay.
+  await expect(page.locator('#sync-text')).toHaveText(/Slow connection/, {
+    timeout: 15_000,
+  });
+  await expect(page.locator('.product-card')).toHaveCount(8);
+
+  // When the delayed snapshot finally arrives (~20 s), live products
+  // replace the saved ones — more than 8 cards, banner says loaded.
+  await expect(page.locator('#sync-text')).toHaveText('Products loaded', {
+    timeout: 30_000,
+  });
+  await expect
+    .poll(async () => page.locator('.product-card').count(), {
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(8);
+
+  // The banner never names the backend or the project.
+  await expect(page.locator('#sync-text')).not.toContainText('Firestore');
 });

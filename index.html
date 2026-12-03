@@ -61,7 +61,7 @@
     <!-- Sync Status Banner -->
     <div class="sync-banner" id="sync-banner">
       <div class="sync-dot" id="sync-dot"></div>
-      <span id="sync-text">Connecting to Cloud Firestore...</span>
+      <span id="sync-text">Loading products...</span>
     </div>
 
     <!-- Hero loading skeleton (Dec 2026): shown until renderHeroSlider()
@@ -175,7 +175,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=6';
+    import { subscribeProducts, formatPkr, originalPricePkr, DISCOUNT_PERCENT, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=7';
 
     let allProducts = [];
     let currentCategory = 'ALL';
