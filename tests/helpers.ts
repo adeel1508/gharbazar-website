@@ -26,7 +26,7 @@ export async function openHome(
     await page.goto('index.html?cb=' + Date.now());
     const body = (await page.textContent('body')) || '';
     if (
-      body.includes('GharBazar') &&
+      body.includes('Zango') &&
       !body.includes("There isn't a GitHub Pages site here")
     ) {
       break;

@@ -33,7 +33,7 @@
       btn.setAttribute("data-gb-chat-fab", "1");
       btn.href = "contact.html";
       btn.textContent = "Need help? Chat with us";
-      btn.setAttribute("aria-label", "Chat with GharBazar support");
+      btn.setAttribute("aria-label", "Chat with Zango support");
       // Styling lives in css/style.css (.gb-chat-fab) so the mobile
       // layout can restyle it — inline styles cannot be overridden by
       // a media query.

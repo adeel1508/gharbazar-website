@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Product Details - GharBazar</title>
-  <meta name="description" content="View product details, price and photos at GharBazar — premium winter blankets and men's suits with Cash on Delivery across Pakistan.">
+  <title>Product Details - Zango</title>
+  <meta name="description" content="View product details, price and photos at Zango — premium winter blankets and men's suits with Cash on Delivery across Pakistan.">
+  <link rel="icon" type="image/svg+xml" href="images/logo-zango.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 
@@ -22,9 +23,9 @@
         <span></span><span></span><span></span>
       </button>
       <a href="index.html" class="brand-logo">
-        <div class="brand-icon">GB</div>
+        <div class="brand-icon"><img src="images/logo-zango.svg" alt="Zango logo"></div>
         <div>
-          <div class="brand-title">GharBazar</div>
+          <div class="brand-title">Zango</div>
           <div class="brand-subtitle">Pakistan Boutique</div>
         </div>
       </a>
@@ -41,7 +42,7 @@
   <div class="drawer-overlay" id="drawer-overlay"></div>
   <nav class="nav-drawer" id="nav-drawer" aria-label="Main navigation">
     <div class="drawer-head">
-      <span class="drawer-brand">GharBazar</span>
+      <span class="drawer-brand">Zango</span>
       <button class="drawer-close" id="drawer-close" aria-label="Close menu">&times;</button>
     </div>
     <a href="index.html" class="drawer-link">🏠 Home</a>
@@ -67,7 +68,7 @@
   <footer>
     <div class="footer-inner">
       <div class="footer-col">
-        <div class="footer-brand">GharBazar</div>
+        <div class="footer-brand">Zango</div>
         <p>Premium winter blankets and men's unstitched suits, delivered to your doorstep anywhere in Pakistan.</p>
         <p>Cash on Delivery • Free Delivery • 7-Day Return</p>
       </div>
@@ -85,7 +86,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <p>&copy; 2026 GharBazar E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
+      <p>&copy; 2026 Zango E-Commerce • Cash on Delivery Across Pakistan • Live Cloud Sync</p>
     </div>
   </footer>
 
@@ -156,9 +157,9 @@
 
     function renderProductDetail(p) {
       // SEO: unique title + meta description per product (page title was
-      // the same generic "Product Details - GharBazar" for every product).
-      document.title = `${p.name} - GharBazar`;
-      const seoDesc = (p.description || p.shortSpec || `${p.name} - GharBazar`).replace(/\s+/g, ' ').trim().slice(0, 155);
+      // the same generic "Product Details - Zango" for every product).
+      document.title = `${p.name} - Zango`;
+      const seoDesc = (p.description || p.shortSpec || `${p.name} - Zango`).replace(/\s+/g, ' ').trim().slice(0, 155);
       let metaDesc = document.querySelector('meta[name="description"]');
       if (!metaDesc) {
         metaDesc = document.createElement('meta');
