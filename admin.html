@@ -282,7 +282,7 @@
   </footer>
 
   <script type="module">
-    import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls } from './js/app.js?v=8';
+    import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls } from './js/app.js?v=9';
     import { adminGetReviews, adminAddReview, adminDeleteReview } from './js/reviews.js?v=4';
     import { adminGetSupportRequests, adminUpdateSupportRequestStatus, adminDeleteSupportRequest } from './js/admin-support.js?v=4';
 
@@ -439,7 +439,7 @@
       const sel = document.getElementById('review-product');
       const current = sel.value;
       sel.innerHTML = '<option value="">Select a product…</option>' + allAdminProducts.map(p =>
-        `<option value="${p.id}">${p.name}</option>`
+        `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`
       ).join('');
       if (current) sel.value = current;
     }
@@ -487,14 +487,14 @@
           <div class="card" style="padding: 16px 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
               <div>
-                <strong>${productNameForReview(r.productId)}</strong>
+                <strong>${escapeHtml(productNameForReview(r.productId))}</strong>
                 <span style="font-size: 0.85rem; color: var(--on-surface-variant); margin-left: 8px;">${dateStr}</span>
                 <span style="font-size: 0.8rem; background: ${r.approved ? '#E6F4EA' : '#FEF7E0'}; color: ${r.approved ? 'var(--success)' : '#B06000'}; padding: 2px 8px; border-radius: 4px; margin-left: 8px;">${r.approved ? 'Approved (visible)' : 'Hidden'}</span>
               </div>
-              <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteReview('${r.id}')">Delete</button>
+              <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteReview('${safeDocId(r.id)}')">Delete</button>
             </div>
             <div style="color: #F59E0B; margin: 6px 0 2px;">${starsText(r.rating)}</div>
-            <div style="font-size: 0.9rem;"><strong>${r.author || 'Anonymous'}:</strong> ${r.text || ''}</div>
+            <div style="font-size: 0.9rem;"><strong>${escapeHtml(r.author || 'Anonymous')}:</strong> ${escapeHtml(r.text || '')}</div>
           </div>
         `;
       }).join('');
@@ -548,6 +548,13 @@
         .replace(/'/g, "&#39;");
     }
 
+    // Doc ids in inline onclick handlers sit inside a single-quoted JS
+    // string: escapeHtml alone cannot protect that context (entities are
+    // decoded before JS runs), so ids are restricted to safe characters.
+    function safeDocId(id) {
+      return String(id || "").replace(/[^A-Za-z0-9_-]/g, "");
+    }
+
     function showSupportStatus(message, isError) {
       const el = document.getElementById('admin-support-status');
       el.style.display = 'block';
@@ -587,8 +594,8 @@
                 <span style="font-size: 0.8rem; background: ${isNew ? '#FCE8E6' : '#E6F4EA'}; color: ${isNew ? 'var(--error)' : 'var(--success)'}; padding: 2px 8px; border-radius: 4px; margin-left: 8px;">${isNew ? 'New' : 'Resolved'}</span>
               </div>
               <div style="display: flex; gap: 8px;">
-                ${isNew ? `<button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;" onclick="window.resolveSupportRequest('${r.id}')">Mark resolved</button>` : ''}
-                <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteSupportRequest('${r.id}')">Delete</button>
+                ${isNew ? `<button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;" onclick="window.resolveSupportRequest('${safeDocId(r.id)}')">Mark resolved</button>` : ''}
+                <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteSupportRequest('${safeDocId(r.id)}')">Delete</button>
               </div>
             </div>
             <div style="font-size: 0.9rem; margin-top: 8px;">Contact: <strong>${escapeHtml(r.contact || '-')}</strong>${r.orderNumber ? ` &nbsp;•&nbsp; Order: <strong>${escapeHtml(r.orderNumber)}</strong>` : ''}</div>
@@ -630,14 +637,14 @@
 
       tbody.innerHTML = allAdminProducts.map(p => `
         <tr style="border-bottom: 1px solid var(--outline-variant);">
-          <td style="padding: 12px 16px; font-family: monospace; font-size: 0.85rem;">${p.id}</td>
-          <td style="padding: 12px 16px; font-weight: 600;">${p.name}</td>
-          <td style="padding: 12px 16px;"><span style="background: var(--surface-low); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">${categoryLabel(p.category)}</span></td>
+          <td style="padding: 12px 16px; font-family: monospace; font-size: 0.85rem;">${escapeHtml(p.id)}</td>
+          <td style="padding: 12px 16px; font-weight: 600;">${escapeHtml(p.name)}</td>
+          <td style="padding: 12px 16px;"><span style="background: var(--surface-low); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">${escapeHtml(categoryLabel(p.category))}</span></td>
           <td style="padding: 12px 16px; font-weight: 700; color: var(--primary);">${formatPkr(p.pricePkr)}</td>
           <td style="padding: 12px 16px;">${p.stockQuantity || 20}</td>
           <td style="padding: 12px 16px; text-align: right; white-space: nowrap;">
-            <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;" onclick="window.editProduct('${p.id}')">Edit</button>
-            <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteProduct('${p.id}')">Delete</button>
+            <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;" onclick="window.editProduct('${safeDocId(p.id)}')">Edit</button>
+            <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteProduct('${safeDocId(p.id)}')">Delete</button>
           </td>
         </tr>
       `).join('');
@@ -862,13 +869,13 @@
           <div class="card" style="padding: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--outline-variant); padding-bottom: 8px;">
               <div>
-                <span style="font-size: 1.15rem; font-weight: 800; color: var(--primary);">${ord.orderNumber}</span>
+                <span style="font-size: 1.15rem; font-weight: 800; color: var(--primary);">${escapeHtml(ord.orderNumber)}</span>
                 <span style="font-size: 0.85rem; color: var(--on-surface-variant); margin-left: 10px;">${dateStr}</span>
-                <span style="font-size: 0.8rem; background: var(--surface-low); padding: 2px 6px; border-radius: 4px; margin-left: 8px;">User ID: ${ord.userId || 'guest'}</span>
+                <span style="font-size: 0.8rem; background: var(--surface-low); padding: 2px 6px; border-radius: 4px; margin-left: 8px;">User ID: ${escapeHtml(ord.userId || 'guest')}</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <label style="font-size: 0.85rem; font-weight: 600;">Status:</label>
-                <select class="form-input" style="padding: 6px 10px; font-size: 0.85rem; font-weight: 700;" onchange="window.updateStatus('${ord.id}', this.value)">
+                <select class="form-input" style="padding: 6px 10px; font-size: 0.85rem; font-weight: 700;" onchange="window.updateStatus('${safeDocId(ord.id)}', this.value)">
                   <option value="placed" ${ord.status === 'placed' ? 'selected' : ''}>Placed</option>
                   <option value="confirmed" ${ord.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
                   <option value="shipped" ${ord.status === 'shipped' ? 'selected' : ''}>Shipped</option>
@@ -878,8 +885,8 @@
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 0.9rem; margin-bottom: 12px;">
               <div>
-                <strong>Customer:</strong> ${ord.customerName} (${ord.phoneNumber})<br>
-                <strong>Address:</strong> ${ord.deliveryAddress}, ${ord.city}
+                <strong>Customer:</strong> ${escapeHtml(ord.customerName)} (${escapeHtml(ord.phoneNumber)})<br>
+                <strong>Address:</strong> ${escapeHtml(ord.deliveryAddress)}, ${escapeHtml(ord.city)}
               </div>
               <div>
                 <strong>Total Amount:</strong> <span style="color: var(--primary); font-weight: 700;">${formatPkr(ord.totalPkr)}</span> (Cash on Delivery)
@@ -887,7 +894,7 @@
             </div>
             <div style="font-size: 0.85rem; background: var(--surface-low); padding: 10px; border-radius: var(--radius-sm);">
               <strong>Items (${ord.items ? ord.items.reduce((s,i)=>s+i.quantity,0) : 0}):</strong>
-              ${ord.items ? ord.items.map(i => `${i.product.name} (Qty: ${i.quantity})`).join(', ') : ''}
+              ${ord.items ? ord.items.map(i => `${escapeHtml(i.product.name)} (Qty: ${i.quantity})`).join(', ') : ''}
             </div>
           </div>
         `;

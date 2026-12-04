@@ -176,7 +176,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=8';
+    import { subscribeProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth, escapeHtml, safeDocId } from './js/app.js?v=9';
 
     let allProducts = [];
     let currentCategory = 'ALL';
@@ -361,7 +361,7 @@
         const label = c === 'ALL' ? 'All Products' : categoryLabel(c);
         const count = c === 'ALL' ? total : counts[c];
         const active = currentCategory === c ? ' active' : '';
-        return `<button class="filter-btn${active}" data-category="${c}"><span class="cat-icon">${categoryIcon(c)}</span>${label} (${count})</button>`;
+        return `<button class="filter-btn${active}" data-category="${escapeHtml(c)}"><span class="cat-icon">${categoryIcon(c)}</span>${escapeHtml(label)} (${count})</button>`;
       }).join('');
     }
 
@@ -384,10 +384,10 @@
       if (skeleton) skeleton.hidden = true;
       heroIndex = Math.min(heroIndex, featured.length - 1);
       slidesWrap.innerHTML = featured.map((p, i) => `
-        <a class="hero-slide${i === heroIndex ? ' active' : ''}" href="product.html?id=${p.id}">
+        <a class="hero-slide${i === heroIndex ? ' active' : ''}" href="product.html?id=${escapeHtml(p.id)}">
           <span class="hero-slide-text">
             <span class="hero-eyebrow">Featured Product</span>
-            <span class="hero-name">${p.name}</span>
+            <span class="hero-name">${escapeHtml(p.name)}</span>
             <span class="hero-price">
               <span class="hero-sale">${formatPkr(p.pricePkr)}</span>
               <span class="hero-original">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
@@ -396,7 +396,7 @@
             <span class="hero-cta">Shop Now &rarr;</span>
           </span>
           <span class="hero-slide-photo">
-            <img src="${getHeroImageSrc(p)}" alt="${p.name}" class="hero-img" loading="${i === 0 ? 'eager' : 'lazy'}">
+            <img src="${escapeHtml(getHeroImageSrc(p))}" alt="${escapeHtml(p.name)}" class="hero-img" loading="${i === 0 ? 'eager' : 'lazy'}">
           </span>
         </a>
       `).join('');
@@ -467,23 +467,23 @@
       grid.innerHTML = filtered.map(p => `
         <div class="product-card">
           <div class="product-img-wrap">
-            <span class="category-tag">${categoryLabel(p.category)}</span>
-            <a href="product.html?id=${p.id}"><img src="${getImageSrc(p)}" alt="${p.name}" class="product-img" loading="lazy" decoding="async"></a>
+            <span class="category-tag">${escapeHtml(categoryLabel(p.category))}</span>
+            <a href="product.html?id=${escapeHtml(p.id)}"><img src="${escapeHtml(getImageSrc(p))}" alt="${escapeHtml(p.name)}" class="product-img" loading="lazy" decoding="async"></a>
           </div>
           <div class="product-info">
             <h3 class="product-name">
-              <a href="product.html?id=${p.id}">${p.name}</a>
+              <a href="product.html?id=${escapeHtml(p.id)}">${escapeHtml(p.name)}</a>
             </h3>
-            <div class="product-spec-short">${p.shortSpec || p.size || p.fabric}</div>
-            <div class="product-rating" data-product-id="${p.id}"></div>
+            <div class="product-spec-short">${escapeHtml(p.shortSpec || p.size || p.fabric)}</div>
+            <div class="product-rating" data-product-id="${escapeHtml(p.id)}"></div>
             <div class="product-price-row">
               <span class="product-price">${formatPkr(p.pricePkr)}</span>
               <span class="product-original-price">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
               <span class="discount-badge">${discountPctOf(p)}% OFF</span>
             </div>
             <div class="product-footer">
-              <a href="product.html?id=${p.id}" class="btn-secondary">Details</a>
-              <button class="btn-primary" onclick="window.gbAddAndNotify('${p.id}')">Add</button>
+              <a href="product.html?id=${escapeHtml(p.id)}" class="btn-secondary">Details</a>
+              <button class="btn-primary" onclick="window.gbAddAndNotify('${safeDocId(p.id)}')">Add</button>
             </div>
           </div>
         </div>

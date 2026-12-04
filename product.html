@@ -92,7 +92,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth } from './js/app.js?v=8';
+    import { subscribeProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth, escapeHtml } from './js/app.js?v=9';
 
     let currentProduct = null;
     let selectedQuantity = 1;
@@ -185,34 +185,34 @@
       container.innerHTML = `
         <div>
           <div class="detail-img-wrap" id="gallery-wrap">
-            <img src="${photos[0]}" alt="${p.name}" class="detail-img" id="gallery-main-img" fetchpriority="high">
+            <img src="${escapeHtml(photos[0])}" alt="${escapeHtml(p.name)}" class="detail-img" id="gallery-main-img" fetchpriority="high">
           </div>
           ${photos.length > 1 ? `
           <div class="gallery-thumbs" id="gallery-thumbs">
             ${thumbPhotos.map((src, i) => `
-              <img src="${src}" alt="${p.name} photo ${i + 1}" class="gallery-thumb${i === 0 ? ' active' : ''}" data-index="${i}" loading="lazy" onclick="window.gbSelectPhoto(${i})">
+              <img src="${escapeHtml(src)}" alt="${escapeHtml(p.name)} photo ${i + 1}" class="gallery-thumb${i === 0 ? ' active' : ''}" data-index="${i}" loading="lazy" onclick="window.gbSelectPhoto(${i})">
             `).join('')}
           </div>` : ''}
         </div>
         <div class="detail-content">
           <span style="font-size: 0.85rem; font-weight: 700; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-            ${categoryLabel(p.category)}
+            ${escapeHtml(categoryLabel(p.category))}
           </span>
-          <h1 class="detail-title">${p.name}</h1>
+          <h1 class="detail-title">${escapeHtml(p.name)}</h1>
           <div class="detail-price-row">
             <div class="detail-price">${formatPkr(p.pricePkr)}</div>
             <span class="product-original-price detail-original-price">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
             <span class="discount-badge">${discountPctOf(p)}% OFF</span>
           </div>
-          <p class="detail-desc">${p.description || "Premium quality winter essential crafted with superior warmth and refined Pakistani craftsmanship."}</p>
+          <p class="detail-desc">${escapeHtml(p.description || "Premium quality winter essential crafted with superior warmth and refined Pakistani craftsmanship.")}</p>
           
           <h4 style="font-size: 1rem; font-weight: 700; margin-top: 8px;">Specifications</h4>
           <table class="specs-table">
             <tbody>
               ${specs.map(s => `
                 <tr>
-                  <th>${s.label}</th>
-                  <td>${s.value}</td>
+                  <th>${escapeHtml(s.label)}</th>
+                  <td>${escapeHtml(s.value)}</td>
                 </tr>
               `).join('')}
               <tr>

@@ -109,7 +109,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { getCart, getCartTotalPkr, formatPkr, getImageSrc, POPULAR_CITIES, placeOrder, onAuth, setupHeaderAuth } from './js/app.js?v=8';
+    import { getCart, getCartTotalPkr, formatPkr, getImageSrc, POPULAR_CITIES, placeOrder, onAuth, setupHeaderAuth, escapeHtml } from './js/app.js?v=9';
 
     document.addEventListener('DOMContentLoaded', () => {
       setupHeaderAuth();
@@ -142,9 +142,9 @@
       itemsList.innerHTML = cart.map(item => `
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <img src="${getImageSrc(item.product)}" alt="${item.product.name}" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--surface-container);">
+            <img src="${escapeHtml(getImageSrc(item.product))}" alt="${escapeHtml(item.product.name)}" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--surface-container);">
             <div>
-              <div style="font-size: 0.9rem; font-weight: 600; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.product.name}</div>
+              <div style="font-size: 0.9rem; font-weight: 600; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.product.name)}</div>
               <div style="font-size: 0.8rem; color: var(--on-surface-variant);">Qty: ${item.quantity} × ${formatPkr(item.product.pricePkr)}</div>
             </div>
           </div>
