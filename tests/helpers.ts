@@ -38,22 +38,30 @@ export async function openHome(
     }
     await page.waitForTimeout(30000);
   }
+  // With no cache and no live data yet, the page opens on skeletons —
+  // never on a loading banner (removed Dec 2026) and never on the saved
+  // catalogue. A slow/offline test opts out of the live wait with
+  // { waitForLive: false } and asserts the skeleton state itself.
+  if (opts.waitForLive === false) {
+    await expect(
+      page.locator('#grid-skeleton .skeleton-card').first(),
+    ).toBeVisible({
+      timeout: 60_000,
+    });
+    return;
+  }
   // Products load live from Firestore — wait for the grid to fill.
   await expect(page.locator('.product-card').first()).toBeVisible({
     timeout: 60_000,
   });
-  // The homepage now renders the saved catalogue immediately, so cards
-  // alone no longer prove live data — and every saved product was
-  // deleted from the live catalogue, so tapping one before live loads
-  // lands on "Product Not Found". Tests that click through to product
-  // pages must run on live products, so wait for the live banner to
-  // disappear too (the slow-connection test opts out with
-  // { waitForLive: false }). The banner shows "Products loaded" for
-  // ~1.5 s after the live snapshot, then fades out and hides — hidden
-  // is the stable signal, the text itself is too transient to assert.
-  if (opts.waitForLive !== false) {
-    await expect(page.locator('#sync-banner')).toBeHidden({
+  // Cards alone no longer prove live data: a repeat visit renders the
+  // last-live cache before the live snapshot lands. The live catalogue
+  // holds 32 products and any pre-live render holds at most the cached
+  // set, so tests that click through to product pages wait for the live
+  // snapshot via the card count.
+  await expect
+    .poll(async () => page.locator('.product-card').count(), {
       timeout: 60_000,
-    });
-  }
+    })
+    .toBeGreaterThan(8);
 }

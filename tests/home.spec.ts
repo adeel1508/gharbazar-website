@@ -1,19 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { openHome } from './helpers';
 
-// The storefront renders the saved 8-product catalogue IMMEDIATELY on
-// load (subscribeProducts in js/app.js fires the callback with
-// BUILT_IN_PRODUCTS first), then swaps in the live Firestore `products`
-// collection when the first snapshot arrives — so a slow connection shows
-// products at once instead of a stuck loading banner, and the live
-// catalogue still wins in the end. The catalogue changes as the
-// owner adds/deletes products, so NO test here names a specific product,
-// category or price: every check below reads what is actually live and
-// asserts the behaviour against it. (The old hard-coded 7 built-in
-// products failed from ~25 Nov 2026, when the Firestore catalogue went
-// live — none of them exists there any more — and each missing card
-// burned a full 30 s expect timeout, which is why E2E runs took
-// 76 minutes.)
+// The homepage opens on skeletons — never on a loading banner (removed
+// Dec 2026) and never on the saved 8-product catalogue (BUILT_IN_PRODUCTS
+// is never rendered any more; all 8 were deleted from the live catalogue).
+// The first render comes from the last-live cache in localStorage when it
+// exists, else the live Firestore `products` collection when its snapshot
+// arrives. The catalogue changes as the owner adds/deletes products, so
+// NO test here names a specific product, category or price: every check
+// below reads what is actually live and asserts the behaviour against it.
 
 // "Rs 1,949" -> 1949. Used to check price-chip filtering and sorting,
 // which must run on the SALE price, never the struck-through original.
@@ -194,14 +189,16 @@ test('home page never shows the supplier name', async ({ page }) => {
   await expect(page.locator('body')).not.toContainText('Markaz');
 });
 
-test('slow connection shows saved products fast, then swaps in live products', async ({
+test('slow connection shows skeletons, never a loading banner or saved products', async ({
   page,
 }) => {
   // Simulates slow mobile data (~22 K/s, Adeel's screenshot 3 Dec 2026):
-  // every Firestore response is delayed 20 s. The homepage must NOT sit
-  // blank on a loading banner — the saved catalogue renders at once, a
-  // slow-connection note appears at ~10 s, and the live products still
-  // replace the saved ones when the delayed snapshot arrives.
+  // every Firestore response is delayed 20 s. The homepage must open
+  // like any other shop — skeletons only, no "Loading products..." banner
+  // (removed Dec 2026), and the deleted saved catalogue must never
+  // render: no product cards at all until live data arrives. A small
+  // retry button appears at ~15 s; the live products still replace the
+  // skeletons when the delayed snapshot arrives.
   await page.route('**/firestore.googleapis.com/**', async (route) => {
     await new Promise((r) => setTimeout(r, 20_000));
     await route.continue();
@@ -210,36 +207,143 @@ test('slow connection shows saved products fast, then swaps in live products', a
   // Do NOT wait for live data here — that is the thing under test.
   await openHome(page, { waitForLive: false });
 
-  // Saved catalogue renders immediately: exactly the 8 built-ins.
-  await expect(page.locator('.product-card')).toHaveCount(8);
-  await expect(page.locator('#sync-text')).toHaveText(
-    /Loading products\.\.\.|Slow connection/,
-  );
+  // Skeletons only: no cards, no loading text, no banner element, and
+  // none of the deleted saved products (e.g. the Cozy Fleece blanket
+  // from Adeel's screenshot).
+  await expect(page.locator('.product-card')).toHaveCount(0);
+  await expect(page.locator('#hero-skeleton')).toBeVisible();
+  await expect(page.locator('#grid-skeleton')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Loading products');
+  await expect(page.locator('body')).not.toContainText('Products loaded');
+  await expect(page.locator('body')).not.toContainText('Cozy Fleece');
+  await expect(page.locator('#sync-banner')).toHaveCount(0);
+  await expect(page.locator('#load-retry')).toBeHidden();
 
-  // At ~10 s the timeout fires: slow-connection note, saved products stay.
-  await expect(page.locator('#sync-text')).toHaveText(/Slow connection/, {
-    timeout: 15_000,
+  // At ~15 s the retry affordance appears; still no cards, no banner.
+  await expect(page.locator('#load-retry')).toBeVisible({
+    timeout: 20_000,
   });
-  await expect(page.locator('.product-card')).toHaveCount(8);
+  await expect(page.locator('.product-card')).toHaveCount(0);
 
   // Release the delay: a 20 s hold on EVERY Firestore request breaks
   // the SDK's stream lifecycle (it fires an empty from-cache snapshot
   // and its retries get held again too), so the live snapshot can never
   // arrive while the route is armed. With the route off, the SDK
-  // re-establishes the stream and the live products replace the saved
-  // ones — more than 8 cards, and the banner hides after briefly
-  // showing "Products loaded" (the text is only visible ~1.5 s, so
-  // hidden is the stable assertion).
+  // re-establishes the stream and the live products replace the
+  // skeletons.
   await page.unroute('**/firestore.googleapis.com/**');
-  await expect(page.locator('#sync-banner')).toBeHidden({
-    timeout: 60_000,
-  });
   await expect
     .poll(async () => page.locator('.product-card').count(), {
       timeout: 30_000,
     })
     .toBeGreaterThan(8);
+  await expect(page.locator('#hero-skeleton')).toBeHidden();
+  await expect(page.locator('#grid-skeleton')).toBeHidden();
+  await expect(page.locator('#load-retry')).toBeHidden();
 
-  // The banner never names the backend or the project.
-  await expect(page.locator('#sync-text')).not.toContainText('Firestore');
+  // The page never names the backend or the project.
+  await expect(page.locator('body')).not.toContainText('Firestore');
+});
+
+test('repeat visit renders the last-live cache instantly, no loading text', async ({
+  page,
+}) => {
+  // Seed the last-live cache, then block Firestore entirely: the page
+  // must render the cached products at once — skeletons gone, no
+  // loading text, no banner — and the deleted saved catalogue must not
+  // appear.
+  const cached = [
+    {
+      id: 'prod_1796221847531',
+      name: 'Cached Test Suit',
+      pricePkr: 1900,
+      category: 'MENS_SUITS',
+      fabric: 'Boski',
+      size: '4 Meter',
+      shortSpec: 'Cached',
+      specs: [],
+      description: '',
+      imageKey: 'suit_boski',
+      imageUri: null,
+      imageUris: [],
+      inStock: true,
+      stockQuantity: 15,
+      discountPct: 25,
+      updatedAtMillis: 1796221847531,
+    },
+    {
+      id: 'prod_1796221848531',
+      name: 'Cached Test Blanket',
+      pricePkr: 2599,
+      category: 'BLANKETS',
+      fabric: 'Fleece',
+      size: 'Double Bed',
+      shortSpec: 'Cached',
+      specs: [],
+      description: '',
+      imageKey: 'blanket_plain_blue',
+      imageUri: null,
+      imageUris: [],
+      inStock: true,
+      stockQuantity: 15,
+      discountPct: 25,
+      updatedAtMillis: 1796221848531,
+    },
+  ];
+  await page.addInitScript((products) => {
+    localStorage.setItem(
+      'zango-products-cache',
+      JSON.stringify({ savedAt: Date.now(), products }),
+    );
+  }, cached);
+  await page.route('**/firestore.googleapis.com/**', (route) =>
+    route.abort(),
+  );
+
+  await openHome(page, { waitForLive: false });
+
+  await expect(page.locator('.product-card')).toHaveCount(2);
+  await expect(page.locator('body')).toContainText('Cached Test Suit');
+  await expect(page.locator('body')).toContainText('Cached Test Blanket');
+  await expect(page.locator('#grid-skeleton')).toBeHidden();
+  await expect(page.locator('#hero-skeleton')).toBeHidden();
+  await expect(page.locator('body')).not.toContainText('Loading products');
+  await expect(page.locator('body')).not.toContainText('Cozy Fleece');
+});
+
+test('stale cache is ignored: skeletons, no saved products', async ({
+  page,
+}) => {
+  // A cache older than 7 days must be ignored silently — skeletons only,
+  // and the deleted saved catalogue must not appear as a fallback.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'zango-products-cache',
+      JSON.stringify({
+        savedAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+        products: [
+          {
+            id: 'prod_1796221847531',
+            name: 'Stale Cached Suit',
+            pricePkr: 1900,
+            category: 'MENS_SUITS',
+            imageKey: 'suit_boski',
+            inStock: true,
+            stockQuantity: 15,
+          },
+        ],
+      }),
+    );
+  });
+  await page.route('**/firestore.googleapis.com/**', (route) =>
+    route.abort(),
+  );
+
+  await openHome(page, { waitForLive: false });
+
+  await expect(page.locator('.product-card')).toHaveCount(0);
+  await expect(page.locator('#grid-skeleton')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Stale Cached Suit');
+  await expect(page.locator('body')).not.toContainText('Cozy Fleece');
+  await expect(page.locator('body')).not.toContainText('Loading products');
 });

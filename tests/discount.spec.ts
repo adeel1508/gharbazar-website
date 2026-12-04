@@ -129,14 +129,14 @@ test('product pages never show the supplier name', async ({ page }) => {
 // product's pct, and 25% when the field is absent. The sale price never
 // changes. These checks run against the render helpers directly — no
 // live product has a custom discount set yet, and no live data is
-// changed here. (The ?v=9 in the import must match the app.js version
-// the pages import — bumped with the escapeHtml hardening, Dec 2026.)
+// changed here. (The ?v=10 in the import must match the app.js version
+// the pages import — bumped with the loading-experience fix, Dec 2026.)
 test('per-product discount helpers use discountPct when present, 25% otherwise', async ({
   page,
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/app.js?v=9');
+    const m = await import('./js/app.js?v=10');
     return {
       absent: m.discountPctOf({}),
       nullField: m.discountPctOf({ discountPct: null }),
