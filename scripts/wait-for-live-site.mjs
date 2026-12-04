@@ -36,7 +36,7 @@ for (;;) {
       timeout: 30000,
     });
     const body = (await page.textContent('body')) || '';
-    if (body.includes('GharBazar') && !body.includes(NOT_READY)) {
+    if (body.includes('Zango') && !body.includes(NOT_READY)) {
       good++;
       console.log(`attempt ${attempt}: live site OK (${good}/2)`);
       if (good >= 2) {
