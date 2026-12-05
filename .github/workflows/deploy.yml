@@ -94,6 +94,11 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Remove files not meant for publishing
+        # package.json / package-lock.json exist only for the E2E workflow
+        # (npm ci at repo root). They must not be served by GitHub Pages.
+        run: rm -f package.json package-lock.json
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
