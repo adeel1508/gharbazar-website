@@ -51,7 +51,7 @@
         <form id="admin-login-form">
           <div class="form-group">
             <label class="form-label" for="admin-email">Admin Email *</label>
-            <input type="email" id="admin-email" class="form-input" placeholder="adeel.arif0786@gmail.com" required>
+            <input type="email" id="admin-email" class="form-input" placeholder="Admin email" required>
           </div>
           <div class="form-group">
             <label class="form-label" for="admin-password">Password *</label>
@@ -68,7 +68,7 @@
         <div style="font-size: 3rem; margin-bottom: 12px;">🚫</div>
         <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--error); margin-bottom: 8px;">Access Denied</h2>
         <p style="color: var(--on-surface-variant); margin-bottom: 20px; font-size: 0.95rem;">
-          You are signed in as <strong id="refused-email"></strong>, which is not authorized as the web administrator (<code style="background: var(--surface-low); padding: 2px 6px; border-radius: 4px;">adeel.arif0786@gmail.com</code>).
+          You are signed in as <strong id="refused-email"></strong>, which is not authorized as the web administrator.
         </p>
         <button id="refusal-logout-btn" class="btn-primary" style="padding: 10px 24px;">Sign Out & Switch Account</button>
       </div>
@@ -347,7 +347,7 @@
         alertBox.style.display = 'block';
         alertBox.style.background = '#FCE8E6';
         alertBox.style.color = 'var(--error)';
-        alertBox.textContent = "Access denied: Email must be adeel.arif0786@gmail.com";
+        alertBox.textContent = "Access denied: this email is not authorized as the web administrator.";
         return;
       }
 
