@@ -93,7 +93,19 @@
       <div class="card">
         <div class="card-title">My Order History</div>
         <div id="order-history-list" style="display: flex; flex-direction: column; gap: 16px;">
-          <div style="text-align: center; padding: 30px; color: var(--on-surface-variant);">Loading order history...</div>
+          <!-- Order-history skeleton (Dec 2026): no loading text is ever
+               shown — pale order-card placeholders until the orders
+               render, same pattern as the product page. -->
+          <div aria-hidden="true" style="background: var(--surface-low); border: 1px solid var(--outline-variant); border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+            <span class="skeleton-card-line skeleton-card-line--short"></span>
+            <span class="skeleton-card-line skeleton-card-line--long"></span>
+            <span class="skeleton-card-line skeleton-card-line--short"></span>
+          </div>
+          <div aria-hidden="true" style="background: var(--surface-low); border: 1px solid var(--outline-variant); border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+            <span class="skeleton-card-line skeleton-card-line--short"></span>
+            <span class="skeleton-card-line skeleton-card-line--long"></span>
+            <span class="skeleton-card-line skeleton-card-line--short"></span>
+          </div>
         </div>
       </div>
 
@@ -218,9 +230,48 @@
       }
     });
 
+    // Order-history skeleton HTML (same markup as the static placeholder
+    // above) — re-rendered when a retry re-runs the load.
+    const ORDER_SKELETON_HTML = `
+      <div aria-hidden="true" style="background: var(--surface-low); border: 1px solid var(--outline-variant); border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <span class="skeleton-card-line skeleton-card-line--short"></span>
+        <span class="skeleton-card-line skeleton-card-line--long"></span>
+        <span class="skeleton-card-line skeleton-card-line--short"></span>
+      </div>
+      <div aria-hidden="true" style="background: var(--surface-low); border: 1px solid var(--outline-variant); border-radius: var(--radius-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <span class="skeleton-card-line skeleton-card-line--short"></span>
+        <span class="skeleton-card-line skeleton-card-line--long"></span>
+        <span class="skeleton-card-line skeleton-card-line--short"></span>
+      </div>
+    `;
+
+    function renderOrderSkeleton() {
+      document.getElementById('order-history-list').innerHTML = ORDER_SKELETON_HTML;
+    }
+
+    // No loading text is ever shown: the skeleton stays until the orders
+    // render. A failed/stalled load keeps the skeleton and offers Retry
+    // after ~15 s (same as the product page).
     async function loadOrders(uid) {
       const container = document.getElementById('order-history-list');
-      const orders = await getUserOrders(uid);
+      renderOrderSkeleton();
+
+      let ordersLoaded = false;
+      const ordersRetryTimer = setTimeout(() => {
+        if (ordersLoaded) return;
+        container.innerHTML = `
+          <div style="text-align: center; padding: 30px; color: var(--on-surface-variant);">
+            <p style="font-weight: 600; margin-bottom: 4px;">Couldn't load your orders</p>
+            <p style="font-size: 0.85rem; margin-bottom: 12px;">Check your connection and try again.</p>
+            <button class="btn-secondary" type="button" onclick="window.gbRetryOrders()">Retry</button>
+          </div>
+        `;
+      }, 15000);
+
+      try {
+        const orders = await getUserOrders(uid);
+        ordersLoaded = true;
+        clearTimeout(ordersRetryTimer);
 
       if (orders.length === 0) {
         container.innerHTML = `
@@ -267,7 +318,16 @@
           </div>
         `;
       }).join('');
+      } catch (err) {
+        // Keep the skeleton; the retry timer handles it after ~15 s.
+        console.warn("Failed to load orders:", err);
+      }
     }
+
+    window.gbRetryOrders = () => {
+      if (!currentUser) return;
+      loadOrders(currentUser.uid);
+    };
   </script>
   <script src="js/config.js?v=4"></script>
   <script src="js/site.js?v=4"></script>
