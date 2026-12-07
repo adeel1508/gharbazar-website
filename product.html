@@ -68,7 +68,22 @@
     </div>
 
     <div class="detail-container" id="product-detail-container">
-      <div style="text-align: center; padding: 40px;">Loading product details...</div>
+      <!-- Detail skeleton (Dec 2026): placeholder image + title + price
+           while the product loads — no loading text, same as the
+           homepage. Replaced by renderProductDetail() once live data
+           arrives. -->
+      <div aria-hidden="true">
+        <div class="detail-skeleton-img"></div>
+      </div>
+      <div class="detail-skeleton-body" aria-hidden="true">
+        <span class="skeleton-card-line skeleton-card-line--short"></span>
+        <span class="skeleton-card-line skeleton-card-line--long" style="height: 28px;"></span>
+        <span class="skeleton-card-line skeleton-card-line--short" style="height: 24px;"></span>
+        <span class="skeleton-card-line skeleton-card-line--long"></span>
+        <span class="skeleton-card-line skeleton-card-line--long"></span>
+        <span class="skeleton-card-line" style="width: 65%;"></span>
+        <span class="skeleton-card-line" style="width: 55%; height: 48px; border-radius: 8px;"></span>
+      </div>
     </div>
 
     <!-- Recommended Products: same-category products first, then other
@@ -148,24 +163,49 @@
         return;
       }
 
-      subscribeProducts((products) => {
+      // No loading text is ever shown: the skeleton stays until the
+      // product renders. A live snapshot that really has no such
+      // product shows "Product Not Found"; a failed/stalled load keeps
+      // the skeleton and offers Retry after ~15 s (same as the
+      // homepage's load-retry).
+      let detailLoaded = false;
+      const detailRetryTimer = setTimeout(() => {
+        if (detailLoaded) return;
+        document.getElementById('product-detail-container').innerHTML = `
+          <div class="empty-state" style="grid-column: 1/-1;">
+            <h3>Couldn't load this product</h3>
+            <p>Check your connection and try again.</p>
+            <button class="btn-secondary" type="button" onclick="window.location.reload()">Retry</button>
+          </div>
+        `;
+      }, 15000);
+
+      subscribeProducts((products, isLive) => {
         allProducts = products;
         const product = products.find(p => p.id === productId);
-        if (!product) {
-          document.getElementById('recommended-section').hidden = true;
-          document.getElementById('product-detail-container').innerHTML = `
-            <div class="empty-state" style="grid-column: 1/-1;">
-              <h3>Product Not Found</h3>
-              <p>The product you are looking for does not exist or has been removed.</p>
-              <a href="index.html" class="btn-primary">Return to Shop</a>
-            </div>
-          `;
+        if (product) {
+          detailLoaded = true;
+          clearTimeout(detailRetryTimer);
+          currentProduct = product;
+          renderProductDetail(product);
+          renderRecommendedProducts(products, product);
           return;
         }
-
-        currentProduct = product;
-        renderProductDetail(product);
-        renderRecommendedProducts(products, product);
+        if (!isLive) {
+          // No data yet / load failed: keep the skeleton; the retry
+          // timer handles it. Never claim "not found" on a guess.
+          return;
+        }
+        detailLoaded = true;
+        clearTimeout(detailRetryTimer);
+        document.getElementById('recommended-section').hidden = true;
+        document.getElementById('product-detail-container').innerHTML = `
+          <div class="empty-state" style="grid-column: 1/-1;">
+            <h3>Product Not Found</h3>
+            <p>The product you are looking for does not exist or has been removed.</p>
+            <a href="index.html" class="btn-primary">Return to Shop</a>
+          </div>
+        `;
       });
     });
 

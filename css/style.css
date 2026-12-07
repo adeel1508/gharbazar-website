@@ -9,3 +9,6 @@
 .load-retry{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 0;color:var(--on-surface-variant);font-size:0.9rem;}
 .load-retry[hidden]{display:none;}
 @media (max-width:767px){.grid-skeleton{grid-template-columns:repeat(2,1fr);gap:12px;}.skeleton-card-img{height:160px;}.skeleton-card-body{padding:10px;}}
+.detail-skeleton-img{height:380px;border-radius:var(--radius-sm);background:#e8eef4;border:1px solid var(--outline-variant);}
+.detail-skeleton-body{display:flex;flex-direction:column;gap:16px;}
+@media (max-width:767px){.detail-skeleton-img{height:300px;}}

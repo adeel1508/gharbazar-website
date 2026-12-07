@@ -154,6 +154,11 @@
               <p style="font-size: 0.8rem; color: var(--on-surface-variant); margin-top: 6px;">First photo is the cover. Leave empty to use the single Image URL above.</p>
             </div>
             <div class="form-group" style="margin-top: 12px;">
+              <label class="form-label" for="edit-photo-upload">Upload Photos — direct from your device</label>
+              <input type="file" id="edit-photo-upload" class="form-input" accept="image/*" multiple>
+              <p id="edit-photo-upload-status" style="font-size: 0.8rem; color: var(--on-surface-variant); margin-top: 6px;">Uploaded photos are added to the Photo URLs above (first one = cover). You can still paste URLs by hand instead.</p>
+            </div>
+            <div class="form-group" style="margin-top: 12px;">
               <label class="form-label">Short Spec</label>
               <input type="text" id="edit-short-spec" class="form-input" placeholder="e.g. Double Bed • Fleece • Blue">
             </div>
@@ -667,6 +672,7 @@
       document.getElementById('product-edit-form').reset();
       document.getElementById('edit-prod-id').value = '';
       updateDiscountPreview();
+      resetPhotoUploadStatus();
       prodFormCard.style.display = 'block';
       prodFormCard.scrollIntoView({ behavior: 'smooth' });
     });
@@ -678,6 +684,62 @@
     document.getElementById('btn-cancel-prod').addEventListener('click', () => {
       prodFormCard.style.display = 'none';
     });
+
+    // Direct photo upload (Dec 2026): picking files uploads each one to
+    // Cloudinary with the store's UNSIGNED preset — no secret or API key
+    // is needed or stored anywhere. The returned PLAIN secure_url is
+    // appended to the gallery textarea (first URL = cover, per the save
+    // logic below); display code applies its own w_640/w_1000 transforms
+    // via cloudinaryThumb(), so a transformed URL must never be stored.
+    // A failed upload names the file, keeps every already-uploaded URL
+    // and all other form data — the form is never lost.
+    const CLOUDINARY_UPLOAD_URL = 'https://api.cloudinary.com/v1_1/mlfzivam/image/upload';
+    const CLOUDINARY_UPLOAD_PRESET = 'gharbazar-products';
+    const photoUploadInput = document.getElementById('edit-photo-upload');
+    const photoUploadStatus = document.getElementById('edit-photo-upload-status');
+    const PHOTO_UPLOAD_HINT = 'Uploaded photos are added to the Photo URLs above (first one = cover). You can still paste URLs by hand instead.';
+    function setPhotoUploadStatus(text) {
+      if (photoUploadStatus) photoUploadStatus.textContent = text;
+    }
+    function resetPhotoUploadStatus() {
+      setPhotoUploadStatus(PHOTO_UPLOAD_HINT);
+    }
+    async function uploadPhotoFile(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+      const res = await fetch(CLOUDINARY_UPLOAD_URL, { method: 'POST', body: formData });
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* non-JSON error body */ }
+      if (!res.ok || !data || !data.secure_url) {
+        const detail = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+        throw new Error(detail);
+      }
+      return data.secure_url;
+    }
+    if (photoUploadInput) {
+      photoUploadInput.addEventListener('change', async () => {
+        const files = Array.from(photoUploadInput.files || []);
+        if (files.length === 0) return;
+        const galleryEl = document.getElementById('edit-image-uris');
+        const singleEl = document.getElementById('edit-image-uri');
+        for (const file of files) {
+          setPhotoUploadStatus('Uploading ' + file.name + '…');
+          try {
+            const url = await uploadPhotoFile(file);
+            const urls = parseImageUrls(galleryEl.value);
+            if (!urls.includes(url)) urls.push(url);
+            galleryEl.value = urls.join('\n');
+            if (singleEl && !singleEl.value.trim()) singleEl.value = url;
+            setPhotoUploadStatus('Uploaded ' + file.name + ' ✓');
+          } catch (err) {
+            setPhotoUploadStatus('Failed to upload ' + file.name + ': ' + err.message + '. Already-uploaded photos and the rest of the form are unchanged — try again or paste a URL instead.');
+          }
+        }
+        // Clear the picker so the same file can be chosen again.
+        photoUploadInput.value = '';
+      });
+    }
 
     // Display label for a stored category value ("BLANKETS" -> "Blankets",
     // "MENS_SUITS" -> "Men's Suits"; any custom value passes through as-is).
@@ -720,6 +782,7 @@
       document.getElementById('edit-size').value = p.size || '';
       document.getElementById('edit-image-key').value = p.imageKey || '';
       document.getElementById('edit-image-uri').value = p.imageUri || '';
+      resetPhotoUploadStatus();
       // Gallery: existing imageUris (one per line); otherwise the single
       // cover URL so editing never silently drops the photo.
       const gallery = Array.isArray(p.imageUris) ? p.imageUris.filter(u => typeof u === 'string' && u.trim()) : [];
