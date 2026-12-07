@@ -70,6 +70,16 @@
     <div class="detail-container" id="product-detail-container">
       <div style="text-align: center; padding: 40px;">Loading product details...</div>
     </div>
+
+    <!-- Recommended Products: same-category products first, then other
+         categories to fill up to 8 — never the current product. Data
+         comes only from the live Firestore snapshot on this page (no
+         built-in fallback); the section stays hidden when there is
+         nothing else to recommend. -->
+    <section id="recommended-section" hidden style="margin-top: 32px;">
+      <h2 class="section-title">Recommended Products</h2>
+      <div class="product-grid" id="recommended-grid"></div>
+    </section>
   </main>
 
   <!-- Footer -->
@@ -102,9 +112,10 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth, escapeHtml } from './js/app.js?v=10';
+    import { subscribeProducts, formatPkr, displayOriginalPricePkr, discountPctOf, getImageSrc, getGalleryPhotos, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth, escapeHtml, safeDocId } from './js/app.js?v=11';
 
     let currentProduct = null;
+    let allProducts = [];
     let selectedQuantity = 1;
     let galleryPhotos = [];
     let galleryIndex = 0;
@@ -138,8 +149,10 @@
       }
 
       subscribeProducts((products) => {
+        allProducts = products;
         const product = products.find(p => p.id === productId);
         if (!product) {
+          document.getElementById('recommended-section').hidden = true;
           document.getElementById('product-detail-container').innerHTML = `
             <div class="empty-state" style="grid-column: 1/-1;">
               <h3>Product Not Found</h3>
@@ -152,6 +165,7 @@
 
         currentProduct = product;
         renderProductDetail(product);
+        renderRecommendedProducts(products, product);
       });
     });
 
@@ -211,8 +225,7 @@
           <h1 class="detail-title">${escapeHtml(p.name)}</h1>
           <div class="detail-price-row">
             <div class="detail-price">${formatPkr(p.pricePkr)}</div>
-            <span class="product-original-price detail-original-price">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
-            <span class="discount-badge">${discountPctOf(p)}% OFF</span>
+            ${discountPctOf(p) > 0 ? `<span class="product-original-price detail-original-price">${formatPkr(displayOriginalPricePkr(p))}</span><span class="discount-badge">${discountPctOf(p)}% OFF</span>` : ''}
           </div>
           <p class="detail-desc">${escapeHtml(p.description || "Premium quality winter essential crafted with superior warmth and refined Pakistani craftsmanship.")}</p>
           
@@ -248,6 +261,56 @@
       `;
       setupGallerySwipe();
     }
+
+    // Recommended Products: up to 8 others from the live snapshot —
+    // same category (raw category equality) first, then other
+    // categories to fill. Never the current product. Hidden entirely
+    // when there are no other products.
+    function renderRecommendedProducts(products, current) {
+      const section = document.getElementById('recommended-section');
+      const grid = document.getElementById('recommended-grid');
+      if (!section || !grid) return;
+      const others = (products || []).filter(p => p.id !== current.id);
+      const sameCategory = others.filter(p => p.category === current.category);
+      const otherCategory = others.filter(p => p.category !== current.category);
+      const picks = sameCategory.concat(otherCategory).slice(0, 8);
+      if (picks.length === 0) {
+        section.hidden = true;
+        grid.innerHTML = '';
+        return;
+      }
+      section.hidden = false;
+      grid.innerHTML = picks.map(p => `
+        <div class="product-card recommended-card">
+          <div class="product-img-wrap">
+            <span class="category-tag">${escapeHtml(categoryLabel(p.category))}</span>
+            <a href="product.html?id=${escapeHtml(p.id)}"><img src="${escapeHtml(getImageSrc(p))}" alt="${escapeHtml(p.name)}" class="product-img" loading="lazy" decoding="async"></a>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">
+              <a href="product.html?id=${escapeHtml(p.id)}">${escapeHtml(p.name)}</a>
+            </h3>
+            <div class="product-spec-short">${escapeHtml(p.shortSpec || p.size || p.fabric)}</div>
+            <div class="product-price-row">
+              <span class="product-price">${formatPkr(p.pricePkr)}</span>
+              ${discountPctOf(p) > 0 ? `<span class="product-original-price">${formatPkr(displayOriginalPricePkr(p))}</span><span class="discount-badge">${discountPctOf(p)}% OFF</span>` : ''}
+            </div>
+            <div class="product-footer">
+              <a href="product.html?id=${escapeHtml(p.id)}" class="btn-secondary">Details</a>
+              <button class="btn-primary" onclick="window.gbAddRecommended('${safeDocId(p.id)}')">Add</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.gbAddRecommended = (productId) => {
+      const product = allProducts.find(p => p.id === productId);
+      if (product) {
+        addToCart(product, 1);
+        toggleCartModal();
+      }
+    };
 
     // Gallery: thumbnail click or horizontal swipe switches the main photo.
     window.gbSelectPhoto = (i) => {

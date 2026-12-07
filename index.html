@@ -195,7 +195,7 @@
 
   <!-- App Script -->
   <script type="module">
-    import { subscribeProducts, selectDailyHeroProducts, formatPkr, originalPricePkr, discountPctOf, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth, escapeHtml, safeDocId } from './js/app.js?v=10';
+    import { subscribeProducts, selectDailyHeroProducts, formatPkr, displayOriginalPricePkr, discountPctOf, getImageSrc, getHeroImageSrc, addToCart, updateCartBadge, setupCartDrawer, toggleCartModal, setupHeaderAuth, escapeHtml, safeDocId } from './js/app.js?v=11';
 
     let allProducts = [];
     let currentCategory = 'ALL';
@@ -410,8 +410,7 @@
             <span class="hero-name">${escapeHtml(p.name)}</span>
             <span class="hero-price">
               <span class="hero-sale">${formatPkr(p.pricePkr)}</span>
-              <span class="hero-original">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
-              <span class="discount-badge">${discountPctOf(p)}% OFF</span>
+              ${discountPctOf(p) > 0 ? `<span class="hero-original">${formatPkr(displayOriginalPricePkr(p))}</span><span class="discount-badge">${discountPctOf(p)}% OFF</span>` : ''}
             </span>
             <span class="hero-cta">Shop Now &rarr;</span>
           </span>
@@ -506,8 +505,7 @@
             <div class="product-rating" data-product-id="${escapeHtml(p.id)}"></div>
             <div class="product-price-row">
               <span class="product-price">${formatPkr(p.pricePkr)}</span>
-              <span class="product-original-price">${formatPkr(originalPricePkr(p.pricePkr,discountPctOf(p)))}</span>
-              <span class="discount-badge">${discountPctOf(p)}% OFF</span>
+              ${discountPctOf(p) > 0 ? `<span class="product-original-price">${formatPkr(displayOriginalPricePkr(p))}</span><span class="discount-badge">${discountPctOf(p)}% OFF</span>` : ''}
             </div>
             <div class="product-footer">
               <a href="product.html?id=${escapeHtml(p.id)}" class="btn-secondary">Details</a>

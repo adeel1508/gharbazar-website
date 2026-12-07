@@ -110,12 +110,12 @@
                 <input type="text" id="edit-name" class="form-input" required>
               </div>
               <div class="form-group">
-                <label class="form-label">Price (PKR) *</label>
+                <label class="form-label">Discounted Price (Rs) *</label>
                 <input type="number" id="edit-price" class="form-input" required>
               </div>
               <div class="form-group">
-                <label class="form-label">Discount %</label>
-                <input type="number" id="edit-discount" class="form-input" value="25" min="0" max="90">
+                <label class="form-label">Original Price (Rs)</label>
+                <input type="number" id="edit-original-price" class="form-input" placeholder="e.g. 2500 — leave empty for the 25% store default">
               </div>
               <div class="form-group">
                 <label class="form-label">Category *</label>
@@ -147,6 +147,7 @@
                 <input type="url" id="edit-image-uri" class="form-input" placeholder="https://...">
               </div>
             </div>
+            <p id="edit-discount-preview" style="font-size: 0.85rem; color: var(--on-surface-variant); margin: 0 0 12px;">No original price — the 25% store default will show.</p>
             <div class="form-group" style="margin-top: 12px;">
               <label class="form-label">Photo URLs — one per line (gallery)</label>
               <textarea id="edit-image-uris" class="form-textarea" rows="3" placeholder="https://... (first photo = cover)&#10;https://... (second photo)"></textarea>
@@ -291,7 +292,7 @@
   </footer>
 
   <script type="module">
-    import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls } from './js/app.js?v=10';
+    import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls, discountPctFromPrices } from './js/app.js?v=11';
     import { adminGetReviews, adminAddReview, adminDeleteReview } from './js/reviews.js?v=4';
     import { adminGetSupportRequests, adminUpdateSupportRequestStatus, adminDeleteSupportRequest } from './js/admin-support.js?v=4';
 
@@ -665,6 +666,7 @@
       document.getElementById('product-form-title').textContent = "Add New Product";
       document.getElementById('product-edit-form').reset();
       document.getElementById('edit-prod-id').value = '';
+      updateDiscountPreview();
       prodFormCard.style.display = 'block';
       prodFormCard.scrollIntoView({ behavior: 'smooth' });
     });
@@ -694,9 +696,11 @@
       document.getElementById('edit-prod-id').value = p.id;
       document.getElementById('edit-name').value = p.name || '';
       document.getElementById('edit-price').value = p.pricePkr || '';
-      // Discount % shown per product (default 25 = today's site-wide
-      // display). Saved as discountPct on the product doc.
-      document.getElementById('edit-discount').value = p.discountPct == null ? 25 : p.discountPct;
+      // Original price (two-price model, Dec 2026): empty = no stored
+      // original, so the 25% store default shows. Saved as
+      // originalPricePkr (+ derived discountPct) on the product doc.
+      document.getElementById('edit-original-price').value = p.originalPricePkr ? p.originalPricePkr : '';
+      updateDiscountPreview();
       // A custom category (anything but the two built-ins) opens the
       // "Other" option with the stored value in the free-text field, so
       // editing never silently resets it to BLANKETS.
@@ -780,6 +784,30 @@
       }
     });
 
+    // Live discount preview under the price fields (two-price model):
+    // original empty -> 25% store default; original > sale -> the
+    // computed % OFF; original <= sale -> no discount will show.
+    function updateDiscountPreview() {
+      const el = document.getElementById('edit-discount-preview');
+      if (!el) return;
+      const sale = Number(document.getElementById('edit-price').value);
+      const originalRaw = document.getElementById('edit-original-price').value.trim();
+      const original = Number(originalRaw);
+      if (originalRaw === '' || !Number.isFinite(original) || original <= 0) {
+        el.textContent = 'No original price — the 25% store default will show.';
+      } else if (Number.isFinite(sale) && sale > 0 && original > sale) {
+        const pct = discountPctFromPrices(sale, original);
+        el.textContent = `${pct}% OFF — original ${formatPkr(original)}, sale ${formatPkr(sale)}`;
+      } else if (Number.isFinite(sale) && sale > 0) {
+        el.textContent = 'No discount will show — original price must be higher than the discounted price.';
+      } else {
+        el.textContent = 'No original price — the 25% store default will show.';
+      }
+    }
+
+    document.getElementById('edit-price').addEventListener('input', updateDiscountPreview);
+    document.getElementById('edit-original-price').addEventListener('input', updateDiscountPreview);
+
     // Show the free-text field only when "Other (custom)" is picked.
     document.getElementById('edit-category').addEventListener('change', (e) => {
       document.getElementById('edit-category-custom').style.display =
@@ -791,9 +819,14 @@
       const id = document.getElementById('edit-prod-id').value.trim();
       const name = document.getElementById('edit-name').value.trim();
       const pricePkr = Number(document.getElementById('edit-price').value);
-      // Discount % for the badge/original price (display-only; the sale
-      // price never changes). Clamped 0–90, default 25.
-      const discountPct = (() => { const v = Number(document.getElementById('edit-discount').value); return Number.isFinite(v) ? Math.min(90, Math.max(0, Math.round(v))) : 25; })();
+      // Two-price model (Dec 2026): the % is derived from the two
+      // prices, never typed. Original empty -> undefined (the 25%
+      // store default shows; adminSaveProduct deletes both stored
+      // fields). Original <= sale -> 0% (no badge, no struck price).
+      const originalRaw = document.getElementById('edit-original-price').value.trim();
+      const originalPricePkr = originalRaw === '' ? undefined : Number(originalRaw);
+      const hasOriginal = Number.isFinite(originalPricePkr) && originalPricePkr > 0;
+      const discountPct = hasOriginal ? discountPctFromPrices(pricePkr, originalPricePkr) : undefined;
       const categorySel = document.getElementById('edit-category').value;
       const category = categorySel === 'OTHER'
         ? document.getElementById('edit-category-custom').value.trim()
@@ -818,6 +851,7 @@
         id: id || undefined,
         name,
         pricePkr,
+        originalPricePkr: hasOriginal ? originalPricePkr : undefined,
         discountPct,
         category,
         stockQuantity,

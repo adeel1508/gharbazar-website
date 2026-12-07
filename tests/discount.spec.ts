@@ -123,34 +123,60 @@ test('product pages never show the supplier name', async ({ page }) => {
   await expect(page.locator('body')).not.toContainText('Markaz');
 });
 
-// Per-product discount (Dec 2026): a product may carry discountPct
-// (set in the admin add/edit form, the same field name the app uses).
-// Display rule: original = round(sale / (1 - pct/100)) with that
-// product's pct, and 25% when the field is absent. The sale price never
-// changes. These checks run against the render helpers directly — no
-// live product has a custom discount set yet, and no live data is
-// changed here. (The ?v=10 in the import must match the app.js version
-// the pages import — bumped with the loading-experience fix, Dec 2026.)
-test('per-product discount helpers use discountPct when present, 25% otherwise', async ({
+// Two-price discount model (Dec 2026): the admin enters a Discounted
+// Price (sale, pricePkr) and optionally an Original Price
+// (originalPricePkr). The % is DERIVED from the two prices —
+// discountPctFromPrices(sale, original) — never typed. Display rule:
+// original present and > sale -> that stored original + the derived %;
+// otherwise the derived original = round(sale / (1 - pct/100)) with
+// discountPct when present, 25% when absent. No live product has an
+// original price set yet, and no live data is changed here. (The ?v=11
+// in the import must match the app.js version the pages import.)
+test('two-price discount helpers derive % from prices, 25% otherwise', async ({
   page,
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/app.js?v=10');
+    const m = await import('./js/app.js?v=11');
     return {
+      // discountPctFromPrices(sale, original)
+      from25: m.discountPctFromPrices(1900, 2533),
+      from50: m.discountPctFromPrices(1900, 3800),
+      fromEqual: m.discountPctFromPrices(1900, 1900),
+      fromLower: m.discountPctFromPrices(1900, 1500),
+      fromZeroSale: m.discountPctFromPrices(0, 2500),
+      fromClamped: m.discountPctFromPrices(100, 2000),
+      // discountPctOf: stored original wins, then legacy discountPct, then 25
       absent: m.discountPctOf({}),
       nullField: m.discountPctOf({ discountPct: null }),
+      storedOrig: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 2533 }),
+      storedOrig50: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 3800 }),
+      origNotAboveSale: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 1500 }),
       forty: m.discountPctOf({ discountPct: 40 }),
       zero: m.discountPctOf({ discountPct: 0 }),
       outOfRange: m.discountPctOf({ discountPct: 99 }),
       negative: m.discountPctOf({ discountPct: -5 }),
+      // originalPricePkr helper UNCHANGED (derived helper, still used)
       origDefault: m.originalPricePkr(1900),
       orig40: m.originalPricePkr(1900, 40),
       orig0: m.originalPricePkr(1900, 0),
+      // displayOriginalPricePkr: stored original vs derived
+      displayStored: m.displayOriginalPricePkr({ pricePkr: 1900, originalPricePkr: 2500 }),
+      displayDerived: m.displayOriginalPricePkr({ pricePkr: 1900 }),
+      displayOrigNotAbove: m.displayOriginalPricePkr({ pricePkr: 1900, originalPricePkr: 1500 }),
     };
   });
+  expect(r.from25).toBe(25);
+  expect(r.from50).toBe(50);
+  expect(r.fromEqual).toBe(0);
+  expect(r.fromLower).toBe(0);
+  expect(r.fromZeroSale).toBe(0);
+  expect(r.fromClamped).toBe(90);
   expect(r.absent).toBe(25);
   expect(r.nullField).toBe(25);
+  expect(r.storedOrig).toBe(25);
+  expect(r.storedOrig50).toBe(50);
+  expect(r.origNotAboveSale).toBe(25);
   expect(r.forty).toBe(40);
   expect(r.zero).toBe(0);
   expect(r.outOfRange).toBe(90);
@@ -158,14 +184,73 @@ test('per-product discount helpers use discountPct when present, 25% otherwise',
   expect(r.origDefault).toBe(Math.round(1900 / 0.75));
   expect(r.orig40).toBe(Math.round(1900 / 0.6));
   expect(r.orig0).toBe(1900);
+  expect(r.displayStored).toBe(2500);
+  expect(r.displayDerived).toBe(Math.round(1900 / 0.75));
+  expect(r.displayOrigNotAbove).toBe(Math.round(1900 / 0.75));
 });
 
-test('admin add/edit form has a Discount % field', async ({ page }) => {
+// Original price <= sale price -> 0% -> no badge, no struck price.
+// The pages render the badge/struck price only when discountPctOf(p) > 0,
+// so the helper returning 0 IS the no-badge condition.
+test('original price at or below sale means no discount badge', async ({
+  page,
+}) => {
+  await openHome(page);
+  const r = await page.evaluate(async () => {
+    const m = await import('./js/app.js?v=11');
+    return {
+      equalWithZeroPct: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 1900, discountPct: 0 }),
+      belowWithZeroPct: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 1500, discountPct: 0 }),
+    };
+  });
+  expect(r.equalWithZeroPct).toBe(0);
+  expect(r.belowWithZeroPct).toBe(0);
+  // 0% is not > 0, so the templates render neither badge nor struck price.
+  expect(r.equalWithZeroPct > 0).toBe(false);
+  expect(r.belowWithZeroPct > 0).toBe(false);
+});
+
+test('admin add/edit form has two price fields and a live discount preview', async ({ page }) => {
   // Read-only: the form markup is in the DOM even before admin login.
   await page.goto('admin.html?cb=' + Date.now());
-  const field = page.locator('#edit-discount');
-  await expect(field).toHaveCount(1);
-  await expect(field).toHaveAttribute('min', '0');
-  await expect(field).toHaveAttribute('max', '90');
-  await expect(field).toHaveValue('25');
+  // Discounted Price (Rs) * keeps the old #edit-price id (it IS the sale price).
+  await expect(page.locator('#edit-price')).toHaveCount(1);
+  // Original Price (Rs) — new field, empty by default.
+  const original = page.locator('#edit-original-price');
+  await expect(original).toHaveCount(1);
+  await expect(original).toHaveValue('');
+  // Live preview line under the price fields.
+  const preview = page.locator('#edit-discount-preview');
+  await expect(preview).toHaveCount(1);
+  await expect(preview).toHaveText('No original price — the 25% store default will show.');
+  // The old typed Discount % field is gone.
+  await expect(page.locator('#edit-discount')).toHaveCount(0);
+
+  // The form card is hidden before admin login, so drive the inputs
+  // via dispatched input events (the same events real typing fires)
+  // instead of fill(), which needs a visible element.
+  const setPrices = (sale: string, original: string) =>
+    page.evaluate(
+      ({ sale, original }) => {
+        const saleEl = document.getElementById('edit-price') as HTMLInputElement;
+        const origEl = document.getElementById('edit-original-price') as HTMLInputElement;
+        saleEl.value = sale;
+        saleEl.dispatchEvent(new Event('input', { bubbles: true }));
+        origEl.value = original;
+        origEl.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      { sale, original },
+    );
+
+  // Typing an original above the sale shows the computed % OFF...
+  await setPrices('1900', '3800');
+  await expect(preview).toHaveText('50% OFF — original Rs 3,800, sale Rs 1,900');
+  // ...and an original at/below the sale warns that no discount shows.
+  await setPrices('1900', '1500');
+  await expect(preview).toHaveText(
+    'No discount will show — original price must be higher than the discounted price.',
+  );
+  // Clearing it returns to the 25% default message.
+  await setPrices('1900', '');
+  await expect(preview).toHaveText('No original price — the 25% store default will show.');
 });

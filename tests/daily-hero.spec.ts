@@ -5,14 +5,14 @@ import { openHome } from './helpers';
 // highest discount first, then newest, top-10 pool, a 5-product window
 // starting at the UTC epoch-day % pool size (wrapping). These checks run
 // against the render helpers directly — no live data is changed here.
-// (The ?v=10 in the import must match the app.js version the pages
+// (The ?v=11 in the import must match the app.js version the pages
 // import — bumped with the loading-experience fix, Dec 2026.)
 test('daily hero ranks by discount, then newest, and rotates the window', async ({
   page,
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/app.js?v=10');
+    const m = await import('./js/app.js?v=11');
     const mk = (
       id: string,
       discountPct: number | null,
@@ -121,7 +121,7 @@ test('product cache round-trips and expires after 7 days', async ({
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const mod = await import('./js/app.js?v=10');
+    const mod = await import('./js/app.js?v=11');
     const products = [{ id: 'prod_1', name: 'Cached', pricePkr: 1000 }];
     mod.writeProductsCache(products);
     const fresh = mod.readProductsCache();
