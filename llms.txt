@@ -1,0 +1,22 @@
+# Zango
+
+> Zango is an online store in Pakistan selling premium winter blankets, men's unstitched suits and other home and fashion products. Customers order online and pay Cash on Delivery (COD). Delivery is free all over Pakistan — 2 working days in major cities and 4 working days in villages and small cities. Returns are accepted within 7 days after delivery. Customer support is available through the on-site AI chat and the support form. Checkout requires a customer login.
+
+## Shop
+
+- [Home — browse all products](https://adeel1508.github.io/gharbazar-website/index.html)
+- [Product details](https://adeel1508.github.io/gharbazar-website/product.html)
+- [Checkout](https://adeel1508.github.io/gharbazar-website/checkout.html)
+- [Order confirmation](https://adeel1508.github.io/gharbazar-website/confirmation.html)
+
+## Account
+
+- [Sign in / Sign up](https://adeel1508.github.io/gharbazar-website/auth.html)
+- [My account and order history](https://adeel1508.github.io/gharbazar-website/account.html)
+
+## Help and policies
+
+- [Contact us and support](https://adeel1508.github.io/gharbazar-website/contact.html)
+- [Returns and refunds (7-day return policy)](https://adeel1508.github.io/gharbazar-website/returns.html)
+- [Privacy policy](https://adeel1508.github.io/gharbazar-website/privacy.html)
+- [Terms and conditions](https://adeel1508.github.io/gharbazar-website/terms.html)
