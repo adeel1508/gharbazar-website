@@ -40,13 +40,34 @@ test.describe('PWA install support', () => {
     expect((manifest.icons || []).some((i: any) => i.purpose === 'maskable')).toBe(true);
   });
 
-  test('manifest, theme-color and apple-touch-icon on all pages', async ({ page }) => {
+  // Served-HTML check (redirect-proof): every page's HTML must carry
+  // the PWA tags. account/checkout redirect to auth.html when signed
+  // out and confirmation.html redirects to index.html with no order,
+  // and those client-side redirects race a browser goto — the goto
+  // aborts with ERR_ABORTED even though the page rendered fine
+  // (seen in CI). The tags are verified in the served HTML instead,
+  // same pattern as the account-loading spec. One live-browser DOM
+  // check on index.html (no redirects there) proves the tags render.
+  test('manifest, theme-color and apple-touch-icon on all pages', async ({
+    page,
+    request,
+  }) => {
     for (const p of PAGES) {
-      await page.goto(p);
-      await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
-      await expect(page.locator('meta[name="theme-color"][content="#1B7FD4"]')).toHaveCount(1);
-      await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+      const res = await request.get(p);
+      expect(res.status()).toBe(200);
+      const html = await res.text();
+      expect(html).toContain('rel="manifest" href="manifest.webmanifest"');
+      expect(html).toContain('name="theme-color" content="#1B7FD4"');
+      expect(html).toContain(
+        'rel="apple-touch-icon" href="icons/apple-touch-icon.png"',
+      );
     }
+    await page.goto('index.html');
+    await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
+    await expect(
+      page.locator('meta[name="theme-color"][content="#1B7FD4"]'),
+    ).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   });
 
   test('sw.js and icons return 200', async ({ request }) => {
