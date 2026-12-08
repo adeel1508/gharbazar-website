@@ -137,7 +137,7 @@ test('two-price discount helpers derive % from prices, 25% otherwise', async ({
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/app.js?v=11');
+    const m = await import('./js/app.js?v=12');
     return {
       // discountPctFromPrices(sale, original)
       from25: m.discountPctFromPrices(1900, 2533),
@@ -197,7 +197,7 @@ test('original price at or below sale means no discount badge', async ({
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/app.js?v=11');
+    const m = await import('./js/app.js?v=12');
     return {
       equalWithZeroPct: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 1900, discountPct: 0 }),
       belowWithZeroPct: m.discountPctOf({ pricePkr: 1900, originalPricePkr: 1500, discountPct: 0 }),

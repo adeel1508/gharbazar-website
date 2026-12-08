@@ -12,7 +12,7 @@ test('daily hero ranks by discount, then newest, and rotates the window', async 
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/app.js?v=11');
+    const m = await import('./js/app.js?v=12');
     const mk = (
       id: string,
       discountPct: number | null,
@@ -121,7 +121,7 @@ test('product cache round-trips and expires after 7 days', async ({
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const mod = await import('./js/app.js?v=11');
+    const mod = await import('./js/app.js?v=12');
     const products = [{ id: 'prod_1', name: 'Cached', pricePkr: 1000 }];
     mod.writeProductsCache(products);
     const fresh = mod.readProductsCache();

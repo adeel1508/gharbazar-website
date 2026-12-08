@@ -83,6 +83,7 @@
         <button id="tab-orders-btn" class="btn-secondary" style="padding: 10px 20px;">Manage Orders</button>
         <button id="tab-reviews-btn" class="btn-secondary" style="padding: 10px 20px;">Reviews</button>
         <button id="tab-support-btn" class="btn-secondary" style="padding: 10px 20px;">Support Requests</button>
+        <button id="tab-vouchers-btn" class="btn-secondary" style="padding: 10px 20px;">Voucher Codes</button>
         <button id="seed-btn" class="btn-secondary" style="margin-left: auto; background: var(--success-container); color: var(--success); border-color: var(--success);">Seed Default 8 Products</button>
       </div>
 
@@ -286,6 +287,78 @@
         </div>
       </div>
 
+      <!-- Voucher Codes Section -->
+      <div id="section-vouchers" style="display: none;">
+        <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 16px;">Voucher Codes (<span id="admin-vouchers-count">0</span>)</h2>
+
+        <!-- In-page status line for voucher actions -->
+        <p id="admin-vouchers-status" style="display: none; margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 600;"></p>
+
+        <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin-bottom: 16px;">Codes customers enter at checkout. The discount applies to the product subtotal only (delivery is free). The code itself is the voucher's id — codes are uppercase, e.g. WELCOME10.</p>
+
+        <!-- Create Voucher Form -->
+        <div class="card" style="margin-bottom: 24px;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 16px;">Create a Voucher Code</h3>
+          <form id="voucher-add-form">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="form-group">
+                <label class="form-label" for="voucher-new-code">Code *</label>
+                <input type="text" id="voucher-new-code" class="form-input" placeholder="e.g. WELCOME10" style="text-transform: uppercase;" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="voucher-new-type">Discount Type *</label>
+                <select id="voucher-new-type" class="form-input">
+                  <option value="percent">Percent (%)</option>
+                  <option value="fixed">Fixed amount (Rs)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="voucher-new-value">Discount Value *</label>
+                <input type="number" id="voucher-new-value" class="form-input" placeholder="e.g. 10 for 10% or 500 for Rs 500" min="1" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="voucher-new-min-order">Minimum Order (Rs) — optional</label>
+                <input type="number" id="voucher-new-min-order" class="form-input" placeholder="0 = no minimum" min="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="voucher-new-expiry">Expiry Date — optional</label>
+                <input type="date" id="voucher-new-expiry" class="form-input">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="voucher-new-max-uses">Max Uses — optional</label>
+                <input type="number" id="voucher-new-max-uses" class="form-input" placeholder="Empty = unlimited" min="1">
+              </div>
+              <div class="form-group" style="display: flex; align-items: flex-end; gap: 8px; padding-bottom: 4px;">
+                <label style="font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                  <input type="checkbox" id="voucher-new-active" checked> Active
+                </label>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" style="padding: 10px 24px; margin-top: 12px;">Create Voucher</button>
+          </form>
+        </div>
+
+        <!-- Vouchers List -->
+        <div id="admin-vouchers-list" style="display: flex; flex-direction: column; gap: 16px;">
+          <!-- Vouchers injected here -->
+        </div>
+      </div>
+
+      <!-- Voucher delete confirmation modal (in-page, same reason as
+           the product one: native confirm() is auto-dismissed by
+           headless browsers, which would make Delete silently do
+           nothing). -->
+      <div id="voucher-delete-confirm-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="card" style="max-width: 420px; width: calc(100% - 32px); padding: 24px;">
+          <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 8px;">Delete voucher?</h3>
+          <p style="font-size: 0.95rem; color: var(--on-surface-variant); margin-bottom: 20px;">Are you sure you want to delete voucher <strong id="voucher-delete-confirm-code"></strong>? Customers will no longer be able to use it. This cannot be undone.</p>
+          <div style="display: flex; gap: 12px; justify-content: flex-end;">
+            <button type="button" id="voucher-delete-confirm-cancel" class="btn-secondary" style="padding: 10px 20px;">Cancel</button>
+            <button type="button" id="voucher-delete-confirm-yes" class="btn-primary" style="padding: 10px 20px; background: var(--error); border-color: var(--error);">Delete</button>
+          </div>
+        </div>
+      </div>
+
     </div>
 
   </main>
@@ -297,9 +370,10 @@
   </footer>
 
   <script type="module">
-    import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls, discountPctFromPrices } from './js/app.js?v=11';
+    import { onAuth, logInWithEmail, logOut, adminGetProducts, adminSaveProduct, adminDeleteProduct, adminGetAllOrders, adminUpdateOrderStatus, seedProductsToFirestore, formatPkr, formatAuthError, parseImageUrls, discountPctFromPrices } from './js/app.js?v=12';
     import { adminGetReviews, adminAddReview, adminDeleteReview } from './js/reviews.js?v=4';
     import { adminGetSupportRequests, adminUpdateSupportRequestStatus, adminDeleteSupportRequest } from './js/admin-support.js?v=4';
+    import { adminGetVouchers, adminCreateVoucher, adminSetVoucherActive, adminDeleteVoucher, describeVoucher } from './js/vouchers.js?v=1';
 
     const ADMIN_EMAIL = 'adeel.arif0786@gmail.com';
 
@@ -312,6 +386,7 @@
     let allAdminOrders = [];
     let allAdminReviews = [];
     let allAdminSupport = [];
+    let allAdminVouchers = [];
     let adminOrdersQuery = '';
 
     onAuth(async (user) => {
@@ -382,18 +457,21 @@
     const tabOrdersBtn = document.getElementById('tab-orders-btn');
     const tabReviewsBtn = document.getElementById('tab-reviews-btn');
     const tabSupportBtn = document.getElementById('tab-support-btn');
+    const tabVouchersBtn = document.getElementById('tab-vouchers-btn');
     const sectionProducts = document.getElementById('section-products');
     const sectionOrders = document.getElementById('section-orders');
     const sectionReviews = document.getElementById('section-reviews');
     const sectionSupport = document.getElementById('section-support');
+    const sectionVouchers = document.getElementById('section-vouchers');
 
     function setActiveTab(activeBtn, activeSection) {
-      [tabProductsBtn, tabOrdersBtn, tabReviewsBtn, tabSupportBtn].forEach(b => b.className = 'btn-secondary');
+      [tabProductsBtn, tabOrdersBtn, tabReviewsBtn, tabSupportBtn, tabVouchersBtn].forEach(b => b.className = 'btn-secondary');
       activeBtn.className = 'btn-primary';
       sectionProducts.style.display = 'none';
       sectionOrders.style.display = 'none';
       sectionReviews.style.display = 'none';
       sectionSupport.style.display = 'none';
+      sectionVouchers.style.display = 'none';
       activeSection.style.display = 'block';
     }
 
@@ -414,6 +492,11 @@
     tabSupportBtn.addEventListener('click', () => {
       setActiveTab(tabSupportBtn, sectionSupport);
       loadSupportTable();
+    });
+
+    tabVouchersBtn.addEventListener('click', () => {
+      setActiveTab(tabVouchersBtn, sectionVouchers);
+      loadVouchersTable();
     });
 
     // Customer search: live client-side filter over the loaded orders.
@@ -640,6 +723,180 @@
         showSupportStatus('Failed to delete request: ' + err.message, true);
       }
     };
+
+    // Voucher Codes (Dec 2026) — admin only. Codes live in the
+    // Firestore `vouchers` collection with the code itself as the
+    // document id. Discount applies to the product subtotal only.
+    function showVoucherStatus(message, isError) {
+      const el = document.getElementById('admin-vouchers-status');
+      el.style.display = 'block';
+      el.style.background = isError ? '#FCE8E6' : '#E6F4EA';
+      el.style.color = isError ? 'var(--error)' : 'var(--success)';
+      el.textContent = message;
+    }
+
+    function voucherExpiryText(v) {
+      try {
+        if (v.expiresAt && typeof v.expiresAt.toDate === 'function') return v.expiresAt.toDate().toLocaleDateString();
+        if (v.expiresAt && v.expiresAt.seconds) return new Date(v.expiresAt.seconds * 1000).toLocaleDateString();
+        if (v.expiresAt) return new Date(v.expiresAt).toLocaleDateString();
+      } catch (e) { /* fall through */ }
+      return 'No expiry';
+    }
+
+    function voucherIsExpired(v) {
+      try {
+        if (v.expiresAt && typeof v.expiresAt.toMillis === 'function') return v.expiresAt.toMillis() < Date.now();
+        if (v.expiresAt && v.expiresAt.seconds) return v.expiresAt.seconds * 1000 < Date.now();
+        if (v.expiresAt) return new Date(v.expiresAt).getTime() < Date.now();
+      } catch (e) { /* treat as not expired */ }
+      return false;
+    }
+
+    async function loadVouchersTable() {
+      try {
+        allAdminVouchers = await adminGetVouchers();
+      } catch (err) {
+        showVoucherStatus('Failed to load vouchers: ' + err.message, true);
+        return;
+      }
+      renderVouchersList();
+    }
+
+    function renderVouchersList() {
+      const container = document.getElementById('admin-vouchers-list');
+      document.getElementById('admin-vouchers-count').textContent = allAdminVouchers.length;
+
+      if (allAdminVouchers.length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--on-surface-variant);">No voucher codes yet. Use the form above to create one.</div>`;
+        return;
+      }
+
+      container.innerHTML = allAdminVouchers.map(v => {
+        const expired = voucherIsExpired(v);
+        const active = v.active !== false;
+        const used = Number(v.usedCount) || 0;
+        const limit = (v.maxUses === null || v.maxUses === undefined || v.maxUses === '') ? '∞' : String(v.maxUses);
+        const statusLabel = !active ? 'Inactive' : expired ? 'Expired' : 'Active';
+        const statusBg = (!active || expired) ? '#FCE8E6' : '#E6F4EA';
+        const statusColor = (!active || expired) ? 'var(--error)' : 'var(--success)';
+        const minOrder = Number(v.minOrderRs) || 0;
+        return `
+          <div class="card" style="padding: 16px 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div>
+                <strong style="font-size: 1.1rem;">${escapeHtml(v.code)}</strong>
+                <span style="font-size: 0.85rem; background: ${statusBg}; color: ${statusColor}; padding: 2px 8px; border-radius: 4px; margin-left: 8px;">${statusLabel}</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;" onclick="window.toggleVoucherActive('${safeDocId(v.code)}', ${active ? 'false' : 'true'})">${active ? 'Deactivate' : 'Activate'}</button>
+                <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; color: var(--error); border-color: var(--error);" onclick="window.deleteVoucher('${safeDocId(v.code)}')">Delete</button>
+              </div>
+            </div>
+            <div style="font-size: 0.9rem; margin-top: 8px;">
+              <strong>${escapeHtml(describeVoucher(v))}</strong>
+              &nbsp;•&nbsp; Min order: ${minOrder > 0 ? formatPkr(minOrder) : 'none'}
+              &nbsp;•&nbsp; Expires: ${escapeHtml(voucherExpiryText(v))}
+              &nbsp;•&nbsp; Used: ${used} / ${limit}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('voucher-add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('voucher-new-code').value.trim();
+      const discountType = document.getElementById('voucher-new-type').value;
+      const discountValue = Number(document.getElementById('voucher-new-value').value);
+      const minOrderRaw = document.getElementById('voucher-new-min-order').value.trim();
+      const expiryRaw = document.getElementById('voucher-new-expiry').value;
+      const maxUsesRaw = document.getElementById('voucher-new-max-uses').value.trim();
+      const active = document.getElementById('voucher-new-active').checked;
+      if (!code) {
+        showVoucherStatus('Please enter a voucher code.', true);
+        return;
+      }
+      if (!Number.isFinite(discountValue) || discountValue <= 0) {
+        showVoucherStatus('Please enter a discount value greater than 0.', true);
+        return;
+      }
+      if (discountType === 'percent' && discountValue > 100) {
+        showVoucherStatus('A percent discount cannot be more than 100%.', true);
+        return;
+      }
+      // End of the chosen day, so the code works through that date.
+      const expiresAt = expiryRaw ? new Date(expiryRaw + 'T23:59:59') : null;
+      try {
+        const created = await adminCreateVoucher({
+          code,
+          discountType,
+          discountValue,
+          minOrderRs: minOrderRaw === '' ? 0 : Number(minOrderRaw),
+          expiresAt,
+          maxUses: maxUsesRaw === '' ? null : Number(maxUsesRaw),
+          active
+        });
+        showVoucherStatus('Voucher ' + created + ' created.', false);
+        document.getElementById('voucher-add-form').reset();
+        document.getElementById('voucher-new-active').checked = true;
+        loadVouchersTable();
+      } catch (err) {
+        showVoucherStatus('Failed to create voucher: ' + err.message, true);
+      }
+    });
+
+    window.toggleVoucherActive = async (code, newActive) => {
+      try {
+        await adminSetVoucherActive(code, newActive);
+        showVoucherStatus('Voucher ' + code + (newActive ? ' activated.' : ' deactivated.'), false);
+        loadVouchersTable();
+      } catch (err) {
+        showVoucherStatus('Failed to update voucher: ' + err.message, true);
+      }
+    };
+
+    // Voucher delete uses the in-page confirmation modal above (same
+    // reason as the product one — native confirm() is auto-dismissed
+    // by headless browsers).
+    let pendingVoucherDeleteCode = null;
+
+    function closeVoucherDeleteModal() {
+      pendingVoucherDeleteCode = null;
+      document.getElementById('voucher-delete-confirm-modal').style.display = 'none';
+    }
+
+    window.deleteVoucher = (code) => {
+      pendingVoucherDeleteCode = code;
+      document.getElementById('voucher-delete-confirm-code').textContent = code;
+      document.getElementById('voucher-delete-confirm-modal').style.display = 'flex';
+    };
+
+    document.getElementById('voucher-delete-confirm-cancel').addEventListener('click', closeVoucherDeleteModal);
+
+    document.getElementById('voucher-delete-confirm-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'voucher-delete-confirm-modal') closeVoucherDeleteModal();
+    });
+
+    document.getElementById('voucher-delete-confirm-yes').addEventListener('click', async () => {
+      const code = pendingVoucherDeleteCode;
+      if (!code) return;
+      const yesBtn = document.getElementById('voucher-delete-confirm-yes');
+      yesBtn.disabled = true;
+      yesBtn.textContent = 'Deleting…';
+      try {
+        await adminDeleteVoucher(code);
+        closeVoucherDeleteModal();
+        showVoucherStatus('Voucher ' + code + ' deleted.', false);
+        loadVouchersTable();
+      } catch (err) {
+        closeVoucherDeleteModal();
+        showVoucherStatus('Failed to delete voucher: ' + err.message, true);
+      } finally {
+        yesBtn.disabled = false;
+        yesBtn.textContent = 'Delete';
+      }
+    });
 
     function renderProductsTable() {
       const tbody = document.getElementById('admin-products-tbody');

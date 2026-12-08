@@ -83,5 +83,15 @@ service cloud.firestore {
       allow create: if true;
       allow read, update, delete: if isAdmin();
     }
+
+    // Voucher codes (Dec 2026): document ID is the code itself
+    // (UPPERCASE, e.g. WELCOME10). Anyone who knows a code may fetch
+    // that one document to validate it at checkout (get only — no
+    // listing, so codes cannot be enumerated); only the admin may
+    // list, create, update or delete vouchers.
+    match /vouchers/{code} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
   }
 }

@@ -91,6 +91,31 @@
         <div id="checkout-items-list" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
           <!-- Cart items summarized here -->
         </div>
+        <!-- Voucher Code (Dec 2026): discount applies to the product
+             subtotal only (delivery is free). A bad/expired code shows
+             an error and never blocks the order. -->
+        <div style="border-top: 1px solid var(--outline-variant); padding-top: 12px; margin-bottom: 12px;">
+          <div id="voucher-entry">
+            <label class="form-label" for="voucher-code">Voucher Code</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="voucher-code" class="form-input" placeholder="e.g. WELCOME10" style="text-transform: uppercase; flex: 1;" autocomplete="off">
+              <button type="button" id="voucher-apply-btn" class="btn-secondary" style="padding: 10px 18px; white-space: nowrap;">Apply</button>
+            </div>
+          </div>
+          <div id="voucher-message" style="display: none; font-size: 0.85rem; margin-top: 8px;"></div>
+          <div id="voucher-applied" style="display: none; margin-top: 8px; font-size: 0.9rem;">
+            <span style="font-weight: 700; color: var(--success);">&#10003; <span id="voucher-applied-code"></span> applied</span>
+            <button type="button" id="voucher-remove-btn" class="btn-secondary" style="font-size: 0.8rem; padding: 2px 10px; margin-left: 8px;">Remove</button>
+          </div>
+        </div>
+        <div id="voucher-subtotal-row" style="display: none; justify-content: space-between; font-size: 1rem; margin-bottom: 4px;">
+          <span>Subtotal:</span>
+          <span id="checkout-subtotal-price">Rs 0</span>
+        </div>
+        <div id="voucher-discount-row" style="display: none; justify-content: space-between; font-size: 1rem; margin-bottom: 4px; color: var(--success);">
+          <span>Voucher discount:</span>
+          <span id="checkout-discount-price">− Rs 0</span>
+        </div>
         <div style="border-top: 1px solid var(--outline-variant); padding-top: 12px; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700;">
           <span>Total Amount:</span>
           <span id="checkout-total-price" style="color: var(--primary);">Rs 0</span>
@@ -118,7 +143,8 @@
 
   <!-- App Script -->
   <script type="module">
-    import { getCart, getCartTotalPkr, formatPkr, getImageSrc, POPULAR_CITIES, placeOrder, onAuth, setupHeaderAuth, escapeHtml } from './js/app.js?v=11';
+    import { getCart, getCartTotalPkr, formatPkr, getImageSrc, POPULAR_CITIES, placeOrder, onAuth, setupHeaderAuth, escapeHtml } from './js/app.js?v=12';
+    import { validateVoucherCode, describeVoucher } from './js/vouchers.js?v=1';
 
     document.addEventListener('DOMContentLoaded', () => {
       setupHeaderAuth();
@@ -163,6 +189,86 @@
 
       document.getElementById('checkout-total-price').textContent = formatPkr(getCartTotalPkr());
 
+      // Voucher code (Dec 2026): Apply validates the code against the
+      // live Firestore `vouchers` doc (public get — the code is the
+      // document id). A bad/expired code shows a clear error and never
+      // blocks the order. The discount is re-checked at Place Order
+      // time, and placeOrder() re-validates once more inside a
+      // transaction that increments usedCount.
+      let appliedVoucher = null; // { code, discountRs, voucher } or null
+
+      function showVoucherMessage(text, isError) {
+        const el = document.getElementById('voucher-message');
+        el.style.display = 'block';
+        el.style.color = isError ? 'var(--error)' : 'var(--success)';
+        el.textContent = text;
+      }
+
+      function hideVoucherMessage() {
+        document.getElementById('voucher-message').style.display = 'none';
+      }
+
+      function renderVoucherTotals() {
+        const subtotal = getCartTotalPkr();
+        const subRow = document.getElementById('voucher-subtotal-row');
+        const discRow = document.getElementById('voucher-discount-row');
+        if (appliedVoucher) {
+          document.getElementById('checkout-subtotal-price').textContent = formatPkr(subtotal);
+          document.getElementById('checkout-discount-price').textContent = '− ' + formatPkr(appliedVoucher.discountRs);
+          subRow.style.display = 'flex';
+          discRow.style.display = 'flex';
+          document.getElementById('checkout-total-price').textContent = formatPkr(Math.max(0, subtotal - appliedVoucher.discountRs));
+        } else {
+          subRow.style.display = 'none';
+          discRow.style.display = 'none';
+          document.getElementById('checkout-total-price').textContent = formatPkr(subtotal);
+        }
+      }
+
+      function clearAppliedVoucher() {
+        appliedVoucher = null;
+        document.getElementById('voucher-applied').style.display = 'none';
+        document.getElementById('voucher-entry').style.display = 'block';
+        document.getElementById('voucher-code').value = '';
+        renderVoucherTotals();
+      }
+
+      document.getElementById('voucher-apply-btn').addEventListener('click', async () => {
+        const input = document.getElementById('voucher-code');
+        const code = input.value.trim();
+        const btn = document.getElementById('voucher-apply-btn');
+        if (!code) {
+          showVoucherMessage('Enter a voucher code first.', true);
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Applying…';
+        try {
+          const result = await validateVoucherCode(code, getCartTotalPkr());
+          if (!result.ok) {
+            showVoucherMessage(result.message, true);
+            return;
+          }
+          appliedVoucher = { code: result.voucher.code, discountRs: result.discountRs, voucher: result.voucher };
+          hideVoucherMessage();
+          document.getElementById('voucher-applied-code').textContent =
+            result.voucher.code + ' (' + describeVoucher(result.voucher) + ') — you save ' + formatPkr(result.discountRs);
+          document.getElementById('voucher-entry').style.display = 'none';
+          document.getElementById('voucher-applied').style.display = 'block';
+          renderVoucherTotals();
+        } catch (err) {
+          showVoucherMessage('Could not check the voucher right now. Please try again — or place your order without it.', true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Apply';
+        }
+      });
+
+      document.getElementById('voucher-remove-btn').addEventListener('click', () => {
+        hideVoucherMessage();
+        clearAppliedVoucher();
+      });
+
       // Render popular city chips
       const chipsContainer = document.getElementById('city-chips-container');
       chipsContainer.innerHTML = POPULAR_CITIES.map(c => `
@@ -178,7 +284,7 @@
       });
 
       // Place order button
-      document.getElementById('place-order-btn').addEventListener('click', () => {
+      document.getElementById('place-order-btn').addEventListener('click', async () => {
         const nameInput = document.getElementById('customer-name');
         const phoneInput = document.getElementById('phone-number');
         const addressInput = document.getElementById('delivery-address');
@@ -234,6 +340,26 @@
 
         if (hasError) return;
 
+        // A voucher applied earlier may have become unusable since
+        // (expired / used up / deactivated): re-check it now. If it
+        // fails, drop it and let the customer place the order at full
+        // price (or apply another code) — never block the order.
+        if (appliedVoucher) {
+          try {
+            const recheck = await validateVoucherCode(appliedVoucher.code, getCartTotalPkr());
+            if (!recheck.ok) {
+              showVoucherMessage(recheck.message, true);
+              clearAppliedVoucher();
+              return;
+            }
+            appliedVoucher.discountRs = recheck.discountRs;
+            renderVoucherTotals();
+          } catch (err) {
+            showVoucherMessage('Could not re-check the voucher right now. Remove it and try again, or place your order without it.', true);
+            return;
+          }
+        }
+
         const btn = document.getElementById('place-order-btn');
         btn.disabled = true;
         btn.textContent = "Placing Order...";
@@ -242,7 +368,8 @@
           customerName: nameVal,
           phoneNumber: phoneVal,
           deliveryAddress: addressVal,
-          city: cityVal
+          city: cityVal,
+          voucherCode: appliedVoucher ? appliedVoucher.code : undefined
         }, (orderNumber) => {
           window.location.href = 'confirmation.html';
         }, cart);
