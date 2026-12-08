@@ -113,3 +113,32 @@ export function describeVoucher(voucher) {
   if (voucher.discountType === "fixed") return "Rs " + Math.round(value).toLocaleString("en-US") + " OFF";
   return "";
 }
+
+/** Order-payload voucher fields (Dec 2026, voucher bug fix): given the
+    subtotal and the voucher outcome of placeOrder(), returns ONLY the
+    voucher fields to attach to the order doc (and its localStorage
+    copy) — nothing else. Success: voucherCode + discountRs +
+    subtotalPkr; the total is the discounted total. Genuinely unusable
+    voucher (expired / maxed / not found): no fields at all — the
+    order goes at full price. Transaction failed for another reason
+    (permission / network / transient) after a retry: voucherAttempted
+    + voucherApplyError, so the confirmation page can warn the
+    customer and support can refund the discount; voucherCode and
+    discountRs are NOT set — the discount was not applied. */
+export function voucherOrderFields(outcome) {
+  const o = outcome || {};
+  const subtotal = Math.max(0, Math.round(Number(o.subtotal) || 0));
+  if (o.voucherCode) {
+    return {
+      voucherCode: String(o.voucherCode),
+      discountRs: Math.max(0, Math.round(Number(o.discountRs) || 0)),
+      subtotalPkr: subtotal
+    };
+  }
+  if (o.voucherAttempted) {
+    const fields = { voucherAttempted: String(o.voucherAttempted) };
+    if (o.voucherApplyError) fields.voucherApplyError = String(o.voucherApplyError);
+    return fields;
+  }
+  return {};
+}

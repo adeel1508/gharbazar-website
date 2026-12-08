@@ -90,7 +90,7 @@ test('unknown voucher code validates as not found (live Firestore get)', async (
 }) => {
   await openHome(page);
   const r = await page.evaluate(async () => {
-    const m = await import('./js/vouchers.js?v=1');
+    const m = await import('./js/vouchers.js?v=2');
     return await m.validateVoucherCode('ZZZZ-NOPE-123', 5000);
   });
   expect(r.ok).toBe(false);
@@ -169,4 +169,83 @@ test('admin voucher form has type/value/min/expiry/max-uses fields, active on', 
   expect(form.activeChecked).toBe(true);
   expect(form.codeRequired).toBe(true);
   expect(form.valueRequired).toBe(true);
+});
+
+// Confirmation page (Dec 2026 voucher fix): it renders from the
+// localStorage `gharbazar_last_order` copy — no login, no order is
+// placed here. The order is seeded with addInitScript before the
+// page loads, so the redirect-to-index guard never fires.
+
+// The GB-670215 shape that caught the bug: subtotal Rs 10,999,
+// TEST10 10% off (Rs 1,100), discounted total Rs 9,899.
+test('confirmation renders voucher subtotal, discount and discounted total', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'gharbazar_last_order',
+      JSON.stringify({
+        orderNumber: 'GB-670215',
+        customerName: 'Test Customer',
+        phoneNumber: '03000000000',
+        deliveryAddress: 'Test Street',
+        city: 'Lahore',
+        totalPkr: 9899,
+        subtotalPkr: 10999,
+        voucherCode: 'TEST10',
+        discountRs: 1100,
+      }),
+    );
+  });
+  await page.goto('confirmation.html?cb=' + Date.now());
+  await expect(page.locator('#conf-subtotal-row')).toBeVisible();
+  await expect(page.locator('#conf-subtotal')).toHaveText('Rs 10,999');
+  await expect(page.locator('#conf-discount-row')).toBeVisible();
+  await expect(page.locator('#conf-voucher-code')).toHaveText('TEST10');
+  await expect(page.locator('#conf-discount')).toHaveText('− Rs 1,100');
+  await expect(page.locator('#conf-total')).toHaveText('Rs 9,899');
+  await expect(page.locator('#conf-voucher-warning')).toBeHidden();
+});
+
+// Failed voucher apply (transaction failed after retry): the order
+// went at full price with voucherAttempted recorded — the page must
+// warn the customer plainly and show NO discount lines.
+test('confirmation warns when a voucher could not be applied', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'gharbazar_last_order',
+      JSON.stringify({
+        orderNumber: 'GB-670216',
+        customerName: 'Test Customer',
+        phoneNumber: '03000000000',
+        deliveryAddress: 'Test Street',
+        city: 'Lahore',
+        totalPkr: 10999,
+        voucherAttempted: 'TEST10',
+        voucherApplyError: 'permission-denied',
+      }),
+    );
+  });
+  await page.goto('confirmation.html?cb=' + Date.now());
+  await expect(page.locator('#conf-subtotal-row')).toBeHidden();
+  await expect(page.locator('#conf-discount-row')).toBeHidden();
+  await expect(page.locator('#conf-total')).toHaveText('Rs 10,999');
+  const warn = page.locator('#conf-voucher-warning');
+  await expect(warn).toBeVisible();
+  await expect(warn).toContainText('TEST10');
+  await expect(warn).toContainText('could not be applied');
+  await expect(warn).toContainText('refund');
+});
+
+// Checkout passes the applied voucher code into placeOrder (static
+// check — the page itself is login-gated, so no order is placed).
+test('checkout passes voucherCode into placeOrder', async ({ page }) => {
+  const res = await page.request.get('checkout.html?cb=' + Date.now());
+  expect(res.ok()).toBe(true);
+  const html = await res.text();
+  expect(html).toContain(
+    'voucherCode: appliedVoucher ? appliedVoucher.code : undefined',
+  );
 });

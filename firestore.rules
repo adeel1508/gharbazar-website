@@ -7,6 +7,23 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'adeel.arif0786@gmail.com';
     }
 
+    // Voucher use increment (Dec 2026): the ordering customer — who
+    // may be signed in or a guest — may bump usedCount by exactly 1
+    // and change NOTHING else, and only while the voucher is active,
+    // unexpired and under its use limit. This is the only write a
+    // non-admin may make to a voucher doc: placeOrder() increments
+    // usedCount inside a transaction when a voucher is applied, and
+    // without this branch that transaction failed permission-denied
+    // and the order silently lost its discount (live order GB-670215,
+    // 8 Dec 2026). Admin keeps full write rights via isAdmin().
+    function isVoucherUseIncrement() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])
+        && request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1
+        && resource.data.get('active', false) == true
+        && (resource.data.get('expiresAt', null) == null || resource.data.get('expiresAt', null) > request.time)
+        && (resource.data.get('maxUses', null) == null || resource.data.get('usedCount', 0) < resource.data.get('maxUses', null));
+    }
+
     // A guest COD order: no signed-in user, no userId on the order,
     // and the fields the checkout actually writes, with sane values.
     // The Android app has no login and writes orders without userId,
@@ -88,10 +105,13 @@ service cloud.firestore {
     // (UPPERCASE, e.g. WELCOME10). Anyone who knows a code may fetch
     // that one document to validate it at checkout (get only — no
     // listing, so codes cannot be enumerated); only the admin may
-    // list, create, update or delete vouchers.
+    // list, create or delete vouchers. Updates: admin only, EXCEPT
+    // the usedCount +1 increment a customer makes when their order
+    // applies the voucher (see isVoucherUseIncrement above).
     match /vouchers/{code} {
       allow get: if true;
-      allow list, create, update, delete: if isAdmin();
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || isVoucherUseIncrement();
     }
   }
 }

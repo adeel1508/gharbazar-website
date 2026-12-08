@@ -10,8 +10,11 @@
    client config already shipped in js/app.js — it is not a secret key.
 
    Rules (firestore.rules): anyone who knows a code may GET that one
-   document (checkout validation); only the admin may list, create,
-   update or delete vouchers. */
+   document (checkout validation); only the admin may list, create
+   or delete vouchers; updates are admin-only EXCEPT the usedCount +1
+   increment a customer makes when their order applies the voucher
+   (isVoucherUseIncrement — nothing else may change, only while the
+   voucher is active, unexpired and under its use limit). */
 
 import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, collection, getDocs, getDoc, setDoc, deleteDoc, doc, runTransaction, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
