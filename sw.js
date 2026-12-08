@@ -1,5 +1,6 @@
 /* Zango service worker — PWA install support (Dec 2026).
-   - Cache-first for same-origin static assets (CSS/JS/images/icons/manifest).
+   - Cache-first for same-origin static assets (CSS, JS, images,
+     icons and the manifest file).
    - Network-first for navigations, so fresh content still loads; if the
      network fails, fall back to the cached homepage.
    - Network-only for everything else (Firestore, Cloudflare Worker,
