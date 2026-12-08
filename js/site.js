@@ -53,3 +53,17 @@
     init();
   }
 })();
+
+/* PWA: register the service worker (Dec 2026) so Chrome offers
+   "Install app". Fully defensive: silent no-op when unsupported,
+   on non-secure contexts, or when registration fails — the site
+   works exactly the same without it. */
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* ignore */ });
+    });
+  } catch (e) { /* never break the page */ }
+})();
