@@ -8,11 +8,11 @@
    - skipWaiting + clients.claim so updates reach users promptly.
    - Old caches are deleted on activate. Bump CACHE_NAME on every SW change
      so a broken or stale cache can never trap users. */
-var CACHE_NAME = 'zango-v1';
+var CACHE_NAME = 'zango-v2';
 
 var STATIC_ASSETS = [
   'index.html',
-  'css/style.css?v=8',
+  'css/style.css?v=9',
   'js/app.js?v=13',
   'js/site.js?v=5',
   'manifest.webmanifest',
@@ -20,7 +20,8 @@ var STATIC_ASSETS = [
   'icons/icon-512.png',
   'icons/icon-512-maskable.png',
   'icons/apple-touch-icon.png',
-  'images/logo-zango.svg'
+  'images/logo-zango.png',
+  'favicon.ico'
 ];
 
 self.addEventListener('install', function (event) {

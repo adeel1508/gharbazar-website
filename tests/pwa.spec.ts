@@ -33,7 +33,7 @@ test.describe('PWA install support', () => {
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toBe('/gharbazar-website/');
     expect(manifest.scope).toBe('/gharbazar-website/');
-    expect(manifest.theme_color).toBe('#1B7FD4');
+    expect(manifest.theme_color).toBe('#0F1D38');
     const sizes = (manifest.icons || []).map((i: any) => i.sizes);
     expect(sizes).toContain('192x192');
     expect(sizes).toContain('512x512');
@@ -57,7 +57,7 @@ test.describe('PWA install support', () => {
       expect(res.status()).toBe(200);
       const html = await res.text();
       expect(html).toContain('rel="manifest" href="manifest.webmanifest"');
-      expect(html).toContain('name="theme-color" content="#1B7FD4"');
+      expect(html).toContain('name="theme-color" content="#0F1D38"');
       expect(html).toContain(
         'rel="apple-touch-icon" href="icons/apple-touch-icon.png"',
       );
@@ -65,7 +65,7 @@ test.describe('PWA install support', () => {
     await page.goto('index.html');
     await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
     await expect(
-      page.locator('meta[name="theme-color"][content="#1B7FD4"]'),
+      page.locator('meta[name="theme-color"][content="#0F1D38"]'),
     ).toHaveCount(1);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   });
