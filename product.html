@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product Details - Zango</title>
   <meta name="description" content="View product details, price and photos at Zango — premium winter blankets and men's suits with Cash on Delivery across Pakistan.">
+  <link rel="canonical" href="https://adeel1508.github.io/gharbazar-website/product.html">
   <meta property="og:title" content="Product Details - Zango">
   <meta property="og:description" content="View product details, price and photos at Zango — premium winter blankets and men's suits with Cash on Delivery across Pakistan.">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="product">
   <meta property="og:url" content="https://adeel1508.github.io/gharbazar-website/product.html">
   <meta property="og:image" content="https://adeel1508.github.io/gharbazar-website/images/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -222,9 +223,22 @@
       return v;
     }
 
+    function setMeta(attr, value, content) {
+      // Sets (or creates) a <meta property|name="value"> tag in <head>.
+      let tag = document.querySelector(`meta[${attr}="${value}"]`);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, value);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    }
+
     function renderProductDetail(p) {
       // SEO: unique title + meta description per product (page title was
       // the same generic "Product Details - Zango" for every product).
+      // Dec 2026: also per-product Open Graph + Twitter tags, so shared
+      // product links show this product (not the generic store card).
       document.title = `${p.name} - Zango`;
       const seoDesc = (p.description || p.shortSpec || `${p.name} - Zango`).replace(/\s+/g, ' ').trim().slice(0, 155);
       let metaDesc = document.querySelector('meta[name="description"]');
@@ -234,6 +248,17 @@
         document.head.appendChild(metaDesc);
       }
       metaDesc.setAttribute('content', seoDesc);
+      const ogUrl = `https://adeel1508.github.io/gharbazar-website/product.html?id=${encodeURIComponent(p.id)}`;
+      const photosForOg = getGalleryPhotos(p, 1000);
+      const ogImage = photosForOg[0].startsWith('http')
+        ? photosForOg[0]
+        : 'https://adeel1508.github.io/gharbazar-website/' + photosForOg[0];
+      setMeta('property', 'og:title', `${p.name} - Zango`);
+      setMeta('property', 'og:description', seoDesc);
+      setMeta('property', 'og:url', ogUrl);
+      setMeta('property', 'og:image', ogImage);
+      setMeta('name', 'twitter:title', `${p.name} - Zango`);
+      setMeta('name', 'twitter:description', seoDesc);
       const container = document.getElementById('product-detail-container');
       // Main image: w_640 on phones (displayed ~360px wide), w_1000 on
       // desktop. Thumbnails are tiny: w_200 each — they used to download
