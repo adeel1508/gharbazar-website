@@ -8,11 +8,11 @@
    - skipWaiting + clients.claim so updates reach users promptly.
    - Old caches are deleted on activate. Bump CACHE_NAME on every SW change
      so a broken or stale cache can never trap users. */
-var CACHE_NAME = 'zango-v3';
+var CACHE_NAME = 'zango-v4';
 
 var STATIC_ASSETS = [
   'index.html',
-  'css/style.css?v=10',
+  'css/style.css?v=11',
   'js/app.js?v=13',
   'js/site.js?v=5',
   'manifest.webmanifest',
